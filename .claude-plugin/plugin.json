@@ -1,0 +1,22 @@
+{
+  "name": "archproof",
+  "version": "1.0.0",
+  "description": "Architecture diagrams that can't lie: maps any repo into one interactive HTML map, system to function, with every connection proven by code, animated flows, sequence/swimlane/layer/matrix/tree views, drift check, brand themes and PNG/SVG/Excalidraw/Mermaid/Figma export.",
+  "author": {
+    "name": "NebulaTris",
+    "url": "https://nebulatris.co"
+  },
+  "homepage": "https://nebulatris.co/projects/archproof",
+  "repository": "https://github.com/NebulaTris/archproof",
+  "keywords": [
+    "architecture",
+    "diagram",
+    "codebase",
+    "onboarding",
+    "mermaid",
+    "excalidraw",
+    "figma"
+  ],
+  "icon": ".claude-plugin/icon.png",
+  "license": "MIT"
+}
