@@ -1,0 +1,345 @@
+{
+ "repo": {
+  "name": "orders-service",
+  "tagline": "takes orders, stores them, tells billing",
+  "path": "/abs/path/orders-service",
+  "commit": "",
+  "sourceBase": "https://github.com/acme/orders-service/blob/main/",
+  "sourceStyle": "github"
+ },
+ "legend": [
+  {
+   "kind": "http",
+   "label": "HTTP",
+   "color": "t1"
+  },
+  {
+   "kind": "db",
+   "label": "SQL",
+   "color": "t2"
+  },
+  {
+   "kind": "event",
+   "label": "events",
+   "color": "acc"
+  },
+  {
+   "kind": "call",
+   "label": "java call",
+   "color": "flow"
+  }
+ ],
+ "root": "system",
+ "views": {
+  "system": {
+   "type": "map",
+   "level": 1,
+   "title": "System",
+   "subtitle": "where the service lives",
+   "parent": null,
+   "groups": [
+    {
+     "id": "people",
+     "label": "People",
+     "sub": "who uses it",
+     "color": "acc"
+    },
+    {
+     "id": "svc",
+     "label": "Service",
+     "sub": "runs in k8s",
+     "color": "flow"
+    },
+    {
+     "id": "infra",
+     "label": "Infrastructure",
+     "sub": "managed",
+     "color": "ko"
+    }
+   ],
+   "nodes": [
+    {
+     "id": "user",
+     "label": "Shopper",
+     "sub": "web + mobile",
+     "shape": "actor",
+     "group": "people",
+     "col": 0,
+     "row": 0
+    },
+    {
+     "id": "admin",
+     "label": "Ops admin",
+     "shape": "actor",
+     "group": "people",
+     "col": 0,
+     "row": 1
+    },
+    {
+     "id": "core",
+     "label": "orders-service",
+     "sub": "core",
+     "shape": "hub",
+     "group": "svc",
+     "col": 2,
+     "row": 0,
+     "opens": "comp",
+     "summary": "The service itself."
+    },
+    {
+     "id": "api",
+     "label": "Admin API",
+     "sub": "/admin/*",
+     "shape": "box",
+     "group": "svc",
+     "col": 2,
+     "row": 1
+    },
+    {
+     "id": "pg",
+     "label": "Postgres",
+     "sub": "orders db",
+     "shape": "store",
+     "group": "infra",
+     "col": 4,
+     "row": 0
+    },
+    {
+     "id": "kafka",
+     "label": "Kafka",
+     "sub": "order-events",
+     "shape": "external",
+     "group": "infra",
+     "col": 4,
+     "row": 1
+    }
+   ],
+   "edges": [
+    {
+     "from": "user",
+     "to": "core",
+     "label": "place order",
+     "kind": "http"
+    },
+    {
+     "from": "admin",
+     "to": "api",
+     "label": "refund",
+     "kind": "http"
+    },
+    {
+     "from": "core",
+     "to": "pg",
+     "label": "insert",
+     "kind": "db"
+    },
+    {
+     "from": "core",
+     "to": "kafka",
+     "label": "OrderPlaced",
+     "kind": "event"
+    },
+    {
+     "from": "api",
+     "to": "core",
+     "label": "calls",
+     "kind": "call"
+    },
+    {
+     "from": "api",
+     "to": "pg",
+     "label": "read",
+     "kind": "db"
+    }
+   ],
+   "flows": [
+    {
+     "id": "place",
+     "name": "Place an order",
+     "description": "shopper to db",
+     "steps": [
+      {
+       "edge": 0,
+       "note": "Shopper posts the cart."
+      },
+      {
+       "edge": 2,
+       "note": "Order row is inserted."
+      },
+      {
+       "edge": 3,
+       "note": "An event is published."
+      }
+     ]
+    }
+   ]
+  },
+  "comp": {
+   "type": "map",
+   "level": 2,
+   "title": "orders-service",
+   "subtitle": "components",
+   "parent": "system",
+   "groups": [
+    {
+     "id": "g",
+     "label": "Inside",
+     "sub": "src/",
+     "color": "flow"
+    },
+    {
+     "id": "out",
+     "label": "Outside",
+     "sub": "other modules",
+     "color": "hi"
+    }
+   ],
+   "nodes": [
+    {
+     "id": "ctl",
+     "label": "OrderController",
+     "shape": "class",
+     "group": "g",
+     "col": 0,
+     "row": 0,
+     "members": [
+      {
+       "name": "create()",
+       "opens": "fn"
+      },
+      {
+       "name": "get()"
+      }
+     ]
+    },
+    {
+     "id": "svc",
+     "label": "OrderService",
+     "shape": "class",
+     "group": "g",
+     "col": 1,
+     "row": 0,
+     "members": [
+      {
+       "name": "placeOrder()",
+       "opens": "fn"
+      },
+      {
+       "name": "validate()"
+      },
+      {
+       "name": "priceItems()"
+      }
+     ],
+     "file": "orders/OrderService.java",
+     "lines": "12-140",
+     "summary": "Runs the order use cases."
+    },
+    {
+     "id": "repo",
+     "label": "OrderRepository",
+     "shape": "class",
+     "group": "g",
+     "col": 2,
+     "row": 0,
+     "members": [
+      {
+       "name": "save()"
+      }
+     ]
+    },
+    {
+     "id": "bill",
+     "label": "BillingClient",
+     "shape": "box",
+     "sub": "billing/",
+     "group": "out",
+     "col": 3,
+     "row": 0
+    }
+   ],
+   "edges": [
+    {
+     "from": "ctl",
+     "to": "svc",
+     "label": "placeOrder",
+     "kind": "call"
+    },
+    {
+     "from": "svc",
+     "to": "repo",
+     "label": "save",
+     "kind": "call",
+     "evidence": {
+      "file": "orders/OrderService.java",
+      "lines": "61",
+      "match": "orderRepository.save(order)"
+     },
+     "summary": "Each new order is written through the JPA repository."
+    },
+    {
+     "from": "svc",
+     "to": "bill",
+     "label": "charge",
+     "kind": "http",
+     "evidence": {
+      "file": "orders/OrderService.java",
+      "lines": "64",
+      "match": "billingClient.charge("
+     }
+    }
+   ],
+   "flows": [
+    {
+     "id": "create",
+     "name": "Create an order",
+     "description": "controller to billing",
+     "steps": [
+      {
+       "edge": 0,
+       "note": "The controller hands the cart to the service."
+      },
+      {
+       "edge": 1,
+       "note": "The service saves the order."
+      },
+      {
+       "edge": 2,
+       "note": "Billing is asked to charge the customer."
+      }
+     ]
+    }
+   ]
+  },
+  "fn": {
+   "type": "detail",
+   "level": 4,
+   "title": "OrderService.placeOrder()",
+   "parent": "comp",
+   "file": "orders/OrderService.java",
+   "lines": "42-88",
+   "signature": "public Order placeOrder(Cart cart)",
+   "summary": "Validates the cart, prices it, saves it and charges the customer.",
+   "steps": [
+    "validate the cart",
+    "price each line",
+    "save the order",
+    "charge"
+   ],
+   "calledBy": [
+    {
+     "label": "OrderController.create()",
+     "opens": "comp"
+    }
+   ],
+   "calls": [
+    {
+     "label": "OrderRepository.save()"
+    },
+    {
+     "label": "BillingClient.charge()"
+    }
+   ]
+  }
+ }
+}

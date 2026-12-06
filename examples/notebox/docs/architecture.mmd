@@ -1,0 +1,8 @@
+```mermaid
+flowchart LR
+  cli[cli.py] --> store[store.py]
+  server[server.py] --> store
+  search[search.py] --> server
+  worker[worker.py] --> sync[sync.py]
+  web[app.js] --> store
+```
