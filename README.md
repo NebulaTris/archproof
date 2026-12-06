@@ -7,6 +7,14 @@
 
 <br>
 
+<a href="#-install-in-any-agent"><img alt="Open-source skill" src="https://img.shields.io/badge/open--source-skill-e8855a?style=for-the-badge"></a>
+<a href="https://agentskills.io"><img alt="Agent Skills format" src="https://img.shields.io/badge/Agent_Skills-SKILL.md-26cd94?style=for-the-badge"></a>
+<a href="#-six-diagram-types-one-proven-model"><img alt="6 diagram types" src="https://img.shields.io/badge/diagram_types-6-7f77dd?style=for-the-badge"></a>
+<a href="#-export-anywhere"><img alt="Exports" src="https://img.shields.io/badge/export-Figma_·_Mermaid_·_Excalidraw-6fa8dd?style=for-the-badge"></a>
+<img alt="Works offline" src="https://img.shields.io/badge/works-offline-2d3142?style=for-the-badge">
+
+<br><br>
+
 **Point your coding agent at any repo. Get one interactive page that maps it from the whole system down to a single function,<br>then *animates how it works*, with the line of code that proves every step.**
 
 <br>
