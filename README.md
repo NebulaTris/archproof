@@ -6,8 +6,8 @@
 
 <a href="LICENSE"><img alt="Open-source skill, MIT" src="https://img.shields.io/badge/open--source_skill-MIT-e8855a?style=for-the-badge&labelColor=0e0e18"></a>
 <a href="https://agentskills.io"><img alt="Agent Skills format" src="https://img.shields.io/badge/agent_skills-SKILL.md-5dcaa5?style=for-the-badge&labelColor=0e0e18"></a>
-<a href="#02--six-diagrams-one-proven-model"><img alt="6 diagram types" src="https://img.shields.io/badge/diagram_types-6-7f77dd?style=for-the-badge&labelColor=0e0e18"></a>
-<a href="#05--export-anywhere"><img alt="Exports to Figma, Mermaid, Excalidraw" src="https://img.shields.io/badge/export-figma_·_mermaid_·_excalidraw-6fa8dd?style=for-the-badge&labelColor=0e0e18"></a>
+<a href="#03--six-diagrams-one-proven-model"><img alt="6 diagram types" src="https://img.shields.io/badge/diagram_types-6-7f77dd?style=for-the-badge&labelColor=0e0e18"></a>
+<a href="#06--export-anywhere"><img alt="Exports to Figma, Mermaid, Excalidraw" src="https://img.shields.io/badge/export-figma_·_mermaid_·_excalidraw-6fa8dd?style=for-the-badge&labelColor=0e0e18"></a>
 <img alt="Works offline" src="https://img.shields.io/badge/works-offline-f5c842?style=for-the-badge&labelColor=0e0e18">
 
 <br><br>
@@ -16,7 +16,7 @@
 
 <br>
 
-[**quick start**](#00--three-steps-then-it-explains-itself) · [see it explain](#01--it-shows-what-happens-not-just-boxes) · [6 diagrams](#02--six-diagrams-one-proven-model) · [your brand](#03--dark-light-or-your-brand) · [import](#04--bring-the-diagram-you-already-have) · [export](#05--export-anywhere) · [every agent](#06--install-in-any-agent)
+[**quick start**](#00--three-steps-then-it-explains-itself) · [how it works](#01--how-it-works-in-one-picture) · [see it explain](#02--it-shows-what-happens-not-just-boxes) · [6 diagrams](#03--six-diagrams-one-proven-model) · [your brand](#04--dark-light-or-your-brand) · [import](#05--bring-the-diagram-you-already-have) · [export](#06--export-anywhere) · [every agent](#07--install-in-any-agent)
 
 <br>
 
@@ -34,6 +34,14 @@
 
 <br>
 
+## why · drawn from memory, *or proven by code*
+
+<img src="docs/img/fig-why.jpg" alt="Left: a team's architecture diagram drawn from memory, with one arrow drawn backwards, one connection that doesn't exist and two real connections missing. Right: the same repo mapped by Archproof, hovering an arrow to show the line of code that proves it." width="100%">
+
+Most architecture diagrams are drawn once, from memory, and slowly stop being true. AI-drawn ones can be wrong on day one. **Archproof only draws a connection between two parts of your code when it can point at the line that makes it true**, then checks every one again before the page is built. The image above is real: `archproof drift` on the [notebox](examples/notebox) example found 2 of the old diagram's 5 arrows wrong and 7 real connections missing.
+
+<br>
+
 ## 00 · three steps, *then it explains itself*
 
 <table>
@@ -46,7 +54,7 @@
 npx skills add NebulaTris/archproof
 ```
 
-<sub>Finds your agents and installs for each of them. Other ways: <a href="#06--install-in-any-agent">every agent</a>.</sub>
+<sub>Finds your agents and installs for each of them. Other ways: <a href="#07--install-in-any-agent">every agent</a>.</sub>
 
 </td>
 <td width="33%" valign="top">
@@ -78,7 +86,40 @@ No server, no account, no build step. You need `python3` and `git`; a Chrome-fam
 
 <br>
 
-## 01 · it shows what happens, *not just boxes*
+## 01 · how it works, *in one picture*
+
+<img src="docs/img/fig-how.jpg" alt="How it works in four steps: 01 read the code (scaffold.py), 02 write the meaning (your agent, brand.py, import_diagram.py), 03 prove every claim (validate.py, coverage.py, claims.py), 04 draw it cleanly (optimize_layout.py, build.py, check_layout.py). You get one page: a self-playing tour, flows that explain each step, 6 diagram types, your brand or 6 themes, Figma/Mermaid/Excalidraw export, and a drift check for old diagrams." width="100%">
+
+In plain words: **the scripts find the facts, your agent explains them, and nothing gets drawn until it's checked against the code.** The scripts write the structure, evidence and exact line ranges, so the model never has to remember line numbers. Your agent writes what each part does, why it matters and how each flow moves. Then every path, line range and proof line is checked at a pinned commit before the page is built.
+
+<details>
+<summary><b>Every script</b></summary>
+
+<br>
+
+| Script | Does |
+|---|---|
+| `repo_info.py` | repo name, commit, source-link base, output paths |
+| `scaffold.py` | the starting model: modules, evidence-backed imports, libraries, classes with line ranges |
+| `validate.py` | checks the model against the schema and the code at the mapped commit |
+| `coverage.py` | how much of the source the map covers, and the biggest gaps |
+| `claims.py` | lists every claim for an independent check |
+| `optimize_layout.py` | untangles crowded maps, keeping each group in place |
+| `build.py` | validates, then writes the single HTML page; never replaces a good page with a broken one |
+| `check_layout.py` | measures every map in a headless browser |
+| `brand.py` | DESIGN.md / CSS / JSON tokens / Tailwind → brand theme, with a contrast check and saved profiles |
+| `import_diagram.py` | a draw.io, Mermaid, Excalidraw or PlantUML diagram → a map view of proven arrows |
+| `drift.py` | checks such a diagram against the code |
+| `export.py` | Mermaid (every level), Excalidraw, every flow as a sequence diagram |
+| `doctor.py` | checks python, git, the browser and where the skill is installed |
+
+The renderer is one file, `assets/template.html`: inline SVG and vanilla JavaScript, no dependencies. The model format is in [`schema.md`](skills/archproof/references/schema.md) and the method in [`mapping-guide.md`](skills/archproof/references/mapping-guide.md).
+
+</details>
+
+<br>
+
+## 02 · it shows what happens, *not just boxes*
 
 Most architecture diagrams show boxes. Archproof shows **what happens**. Pick a flow (*save a note*, *a request comes in*, *train a model*) and it plays hop by hop. Each step floats a card on the map with what happens, how, and the exact line of code behind it.
 
@@ -117,7 +158,7 @@ Press `Q` while a flow plays: a sequence diagram opens beside the map and moves 
 <td width="50%" valign="top">
 
 **✓ Every arrow has receipts**<br>
-Hover a connection to see the file, line and code that makes it true, checked against the code at a pinned commit. Every connection between parts of the code needs this proof; the validator flags any that lack it. (Links to people or outside services, like *you → the app*, are the only ones drawn without a code line.) One click opens the line in VS Code, Cursor, IntelliJ or Zed, or on GitHub, GitLab or Bitbucket.
+Hover a connection to see the file, line and code that makes it true, checked against the code at a pinned commit. Every connection between parts of the code needs this proof: the build stops if one doesn't have it. (Links to people or outside services, like *you → the app*, are the only ones drawn without a code line.) One click opens the line in VS Code, Cursor, IntelliJ or Zed, or on GitHub, GitLab or Bitbucket.
 
 </td>
 <td width="50%" valign="top">
@@ -143,7 +184,7 @@ Four levels: system → components → classes → a single function, with its s
 
 <br>
 
-## 02 · six diagrams, *one proven model*
+## 03 · six diagrams, *one proven model*
 
 Press **`D`** (or the **Diagram** button) to see the same architecture another way. Every type is drawn from the same evidence-checked boxes, arrows and flows, so none of them can drift from the code. Each one animates in and exports as PNG, SVG and Figma layers.
 
@@ -162,7 +203,7 @@ Press **`D`** (or the **Diagram** button) to see the same architecture another w
 
 <br>
 
-## 03 · dark, light, *or your brand*
+## 04 · dark, light, *or your brand*
 
 Six built-in themes, switched with **`T`** or the palette button. The page remembers each reader's choice.
 
@@ -246,7 +287,7 @@ $ python3 scripts/brand.py examples/design/lumen-DESIGN.md --name Lumen --save l
 
 <br>
 
-## 04 · bring the diagram *you already have*
+## 05 · bring the diagram *you already have*
 
 Already have an architecture diagram in **draw.io**, **Mermaid**, **Excalidraw** or **PlantUML**? Archproof reads all four, including `.drawio.svg` and `.drawio.png` exports that carry the diagram inside.
 
@@ -274,7 +315,7 @@ Or just ask: *"import docs/architecture.drawio and check it against the code"*, 
 
 <br>
 
-## 05 · export *anywhere*
+## 06 · export *anywhere*
 
 <table>
 <tr>
@@ -302,7 +343,7 @@ From the command line: `export.py <model> --mermaid out.md`, `--excalidraw out.e
 
 <br>
 
-## 06 · install in *any agent*
+## 07 · install in *any agent*
 
 `npx skills add NebulaTris/archproof` covers almost everything. Each agent's own route:
 
@@ -339,7 +380,7 @@ Then ask for a map in plain words. Check the setup any time with `python3 <skill
 
 <br>
 
-## 07 · just *ask*
+## 08 · just *ask*
 
 Ask in plain words:
 
@@ -359,9 +400,8 @@ What the agent does:
 
 The page lands in the repo root as `<repo>.archproof.html`; the model stays in `~/.archproof/maps/`, so the next run is an update. Nothing else in your repo is touched.
 
-<br>
-
-## 08 · reading *the map*
+<details>
+<summary><b>Every shortcut and control</b></summary>
 
 | Do | How |
 |---|---|
@@ -377,6 +417,9 @@ The page lands in the repo root as `<repo>.archproof.html`; the model stays in `
 | Search | `/` |
 | Zoom and view | scroll or pinch · `⇧1` fit · `⇧0` 100% · `F` full screen · `L` legend |
 | Share a view | the address keeps the view, diagram type, flow step and trace |
+
+
+</details>
 
 <br>
 
@@ -402,58 +445,17 @@ pi --provider ollama --model qwen2.5-coder:32b "map this repo"
 
 ## 10 · how it *stays accurate*
 
-1. **Every connection carries evidence**: the file, line and exact text of the import, call, query or publish. The validator checks that the text is really there at the mapped commit.
-2. **Every line range is checked**: each function page must contain the function it names; listed calls must appear in its body; linked callers must really call it.
+1. **Every connection between parts of the code carries evidence**: the file, line and exact text of the import, call, query or publish. The validator checks that the text is really there at the mapped commit, and refuses to build while any such connection has none.
+2. **Every line range is checked**: each function page must contain the function it names, or the build stops. The calls and callers it lists are checked against the function body too, and any that don't appear are flagged.
 3. **Coverage is measured**: the biggest files and folders no box points at are listed.
 4. **Claims are re-checked** by a reader who didn't write them. In testing this caught a summary saying a file was written only on improvement, when the code writes it every time.
-5. **Placeholders can't ship**, and the layout is measured in a real browser for lines through boxes, overlaps and crossings.
+5. **Placeholders can't ship** (the build stops while any are left), and the layout is measured in a real browser for lines through boxes, overlaps and crossings.
 
 Every diagram type, export and import is drawn from this one checked model.
 
 <br>
 
-## 11 · how it *works*
-
-```
-                 brand.py (DESIGN.md)    import_diagram.py (draw.io · Mermaid · Excalidraw · PlantUML)
-                          ▼                ▼
-repo ──scaffold.py──▶ model.json ◀── the agent writes what each part does, flows, tour
-                          │
-          validate.py · coverage.py · claims.py            (checked against the code)
-                          │
-     optimize_layout.py ──▶ build.py ──▶ <repo>.archproof.html ──▶ check_layout.py
-                          │
-       export.py (Mermaid · Excalidraw · sequence) · drift.py (is an old diagram still true?)
-```
-
-<details>
-<summary><b>Every script</b></summary>
-
-<br>
-
-| Script | Does |
-|---|---|
-| `repo_info.py` | repo name, commit, source-link base, output paths |
-| `scaffold.py` | the starting model: modules, evidence-backed imports, libraries, classes with line ranges |
-| `validate.py` | checks the model against the schema and the code at the mapped commit |
-| `coverage.py` | how much of the source the map covers, and the biggest gaps |
-| `claims.py` | lists every claim for an independent check |
-| `optimize_layout.py` | untangles crowded maps, keeping each group in place |
-| `build.py` | validates, then writes the single HTML page; never replaces a good page with a broken one |
-| `check_layout.py` | measures every map in a headless browser |
-| `brand.py` | DESIGN.md / CSS / JSON tokens / Tailwind → brand theme, with a contrast check and saved profiles |
-| `import_diagram.py` | a draw.io, Mermaid, Excalidraw or PlantUML diagram → a map view of proven arrows |
-| `drift.py` | checks such a diagram against the code |
-| `export.py` | Mermaid (every level), Excalidraw, every flow as a sequence diagram |
-| `doctor.py` | checks python, git, the browser and where the skill is installed |
-
-The renderer is one file, `assets/template.html`: inline SVG and vanilla JavaScript, no dependencies. The model format is in [`schema.md`](skills/archproof/references/schema.md) and the method in [`mapping-guide.md`](skills/archproof/references/mapping-guide.md).
-
-</details>
-
-<br>
-
-## 12 · *questions*
+## 11 · *questions*
 
 <details><summary><b>Does it change my code or send it anywhere?</b></summary><br>No. The only file it writes in your repo is the HTML page, and the scripts make no network calls. Your agent reads the code the way it reads any file you work on together; with a local model nothing leaves your machine. One thing the page itself does: when online, it loads its two fonts (Inter and JetBrains Mono) from Google Fonts, plus any brand <code>fontUrl</code> you set; offline it uses system fonts.<br><br></details>
 
@@ -467,6 +469,19 @@ The renderer is one file, `assets/template.html`: inline SVG and vanilla JavaScr
 
 <br>
 
+
+<br>
+
+<div align="center">
+
+<img src="docs/img/fig-end.jpg" alt="Archproof: architecture diagrams that can't lie. npx skills add NebulaTris/archproof" width="100%">
+
+**If Archproof saves you an onboarding week, [star the repo](https://github.com/NebulaTris/archproof) so other people find it.**<br>
+<sub>Issues and ideas are welcome in <a href="https://github.com/NebulaTris/archproof/issues">GitHub issues</a>.</sub>
+
+</div>
+
 <div align="center">
 <sub><a href="LICENSE">MIT licensed</a> · made by <a href="https://nebulatris.co">NebulaTris</a> · diagram-craft ideas inspired by <a href="https://github.com/cathrynlavery/diagram-design">diagram-design</a></sub>
 </div>
+

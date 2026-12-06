@@ -30,7 +30,7 @@ Every factual claim in the [README](../README.md), where it appears, and the che
 | Tour autoplay; `#tutorial` starts it; maps build themselves; `B` replays | It explains itself · Reading the map | Browser test: `#tutorial` ran all 5 stops and closed itself (about 31 s); build animation captured mid-way | ✅ |
 | `Q` opens the flow as a sequence diagram, in step; click a message to jump; export SVG or Mermaid | It explains itself | Browser test: panel opens, clicking message 1 moved to step 1/4, both export buttons downloaded files (`.mmd`, `.svg`), SVG renders | ✅ |
 | Hover a connection to see file, line and code, checked at a pinned commit | It explains itself | Browser test (screenshot `proof.jpg`); `validate.py` reads files as of `repo.commit` | ✅ |
-| Links to people or outside services are the only ones without a code line | It explains itself | notebox: the only edge without evidence is *You → notebox*; the validator flags unproven code edges (`edge-unproven`) | ✅ |
+| Links to people or outside services are the only ones without a code line; the build stops if a code-to-code connection has no proof | It explains itself · Why · How it stays accurate | `edge-unproven` is an error in `validate.py`, and `build.py` refuses to write on errors (made an error during this review; it was a warning). notebox: the only edge without evidence is *You → notebox* | ✅ |
 | Opens lines in VS Code, Cursor, IntelliJ or Zed, or on GitHub, GitLab or Bitbucket | It explains itself | The template's IDE link table; `repo_info.py` builds GitHub, GitLab and Bitbucket source links | ✅ |
 | Four levels, function pages with steps, calls and callers | It explains itself | notebox has levels 1–4; screenshot `detail.jpg` | ✅ |
 | Six diagram types; `D` switches; drawn from the same model | Six diagram types | Browser test of all six; each is generated from the model's nodes, edges and flows | ✅ |
@@ -78,14 +78,22 @@ Every factual claim in the [README](../README.md), where it appears, and the che
 | `export.py --mermaid`, `--excalidraw`, `--sequence` | Export anywhere | Run on notebox and express | ✅ |
 | If the clipboard is blocked, Figma export downloads `-figma.svg` | Export anywhere | The fallback in `copyForFigma` | ✅ code |
 
+## The README figures
+
+| Claim | Where | How it was checked | Status |
+|---|---|---|---|
+| The left half of the *why* figure is the old diagram, with 2 of 5 arrows wrong and 7 real connections missing | Why | Drawn from `examples/notebox/docs/architecture.mmd` (the same 7 boxes and 5 arrows); counts from `drift.py` output | ✅ |
+| The *how it works* figure | How it works | Each step names the scripts that do it; the outputs match the features listed here | ✅ |
+| The GIF | Header | Recorded from `notebox.archproof.html` in the NebulaTris brand: build, proof, flow, sequence, diagram types, drill-down, themes, export | ✅ |
+
 ## Accuracy and models
 
 | Claim | Where | How it was checked | Status |
 |---|---|---|---|
-| Evidence, line ranges, calls and callers are checked at the mapped commit | How it stays accurate | `validate.py` checks: `edge-unproven`, `call-not-in-body`, `caller-does-not-call`, line ranges | ✅ |
+| Evidence and line ranges are checked at the mapped commit; missing evidence and wrong function ranges stop the build; calls and callers are flagged | How it stays accurate | `validate.py`: `evidence-not-in-range`, `name-not-in-range`, `lines-out-of-range` and `edge-unproven` are errors; `call-not-in-body` and `caller-does-not-call` are warnings | ✅ |
 | Coverage lists the biggest unmapped files | same | `coverage.py` on notebox | ✅ |
 | The claim check once caught a wrong summary | same | Happened while testing on a public ML repo: a summary said a file was written only on improvement; the code writes it every run | ✅ |
-| Placeholders can't ship; layout measured in a browser | same | `placeholder-text` check; `check_layout.py` | ✅ |
+| Placeholders can't ship; layout measured in a browser | same | `placeholder-text` is an error, so `build.py` refuses (made an error during this review); `check_layout.py` | ✅ |
 | Validator warns past 22 boxes per map | FAQ | `map-crowded` warning in `validate.py` | ✅ |
 | Scaffold reads Python, JavaScript/TypeScript and Go | Use it · FAQ | `scaffold.py` readers for `.py`, `.js/.jsx/.mjs/.cjs/.ts/.tsx`, `.go` | ✅ |
 | `SKILL.md` is about 1,500 words | Open-weight models | 1,538 words | ✅ |

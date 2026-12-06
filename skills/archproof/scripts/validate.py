@@ -418,11 +418,11 @@ def main():
             W("text-long", where, "tour text is long", "keep each stop to 1-3 short sentences")
     todo = json.dumps(m).count("TODO")
     if todo:
-        W("placeholder-text", "model", f"{todo} TODO placeholder(s) left", "replace every TODO with what the code does (search the model for TODO)")
+        E("placeholder-text", "model", f"{todo} TODO placeholder(s) left", "replace every TODO with what the code does (search the model for TODO)")
     if not m.get("tour"):
         W("tour-missing", "model", "no guided tour", "add a tour of 4-8 stops: the system, the main parts, one flow, one key function")
     for vid, idx in unproven.items():
-        W("edge-unproven", vid, f"{len(idx)} edge(s) between parts of the repo have no evidence: {', '.join(map(str, idx[:8]))}" + (" ..." if len(idx) > 8 else ""),
+        E("edge-unproven", vid, f"{len(idx)} edge(s) between parts of the repo have no evidence: {', '.join(map(str, idx[:8]))}" + (" ..." if len(idx) > 8 else ""),
           "add evidence {file, lines, match} pointing at the import, call or query that makes each edge true, or drop edges you cannot prove")
     for vid, v in views.items():
         if v.get("type") == "detail" and vid not in linked:
