@@ -1,17 +1,14 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/img/banner-dark.jpg">
-  <img src="docs/img/banner-light.jpg" alt="Archproof: architecture diagrams that can't lie" width="100%">
-</picture>
+<img src="docs/img/banner.jpg" alt="Archproof by NebulaTris: architecture diagrams that can't lie" width="100%">
 
 <br>
 
-<a href="LICENSE"><img alt="Open-source skill, MIT" src="https://img.shields.io/badge/open--source_skill-MIT-e8855a?style=for-the-badge"></a>
-<a href="https://agentskills.io"><img alt="Agent Skills format" src="https://img.shields.io/badge/Agent_Skills-SKILL.md-26cd94?style=for-the-badge"></a>
-<a href="#-six-diagram-types-one-proven-model"><img alt="6 diagram types" src="https://img.shields.io/badge/diagram_types-6-7f77dd?style=for-the-badge"></a>
-<a href="#-export-anywhere"><img alt="Exports" src="https://img.shields.io/badge/export-Figma_·_Mermaid_·_Excalidraw-6fa8dd?style=for-the-badge"></a>
-<img alt="Works offline" src="https://img.shields.io/badge/works-offline-2d3142?style=for-the-badge">
+<a href="LICENSE"><img alt="Open-source skill, MIT" src="https://img.shields.io/badge/open--source_skill-MIT-e8855a?style=for-the-badge&labelColor=0e0e18"></a>
+<a href="https://agentskills.io"><img alt="Agent Skills format" src="https://img.shields.io/badge/agent_skills-SKILL.md-5dcaa5?style=for-the-badge&labelColor=0e0e18"></a>
+<a href="#02--six-diagrams-one-proven-model"><img alt="6 diagram types" src="https://img.shields.io/badge/diagram_types-6-7f77dd?style=for-the-badge&labelColor=0e0e18"></a>
+<a href="#05--export-anywhere"><img alt="Exports to Figma, Mermaid, Excalidraw" src="https://img.shields.io/badge/export-figma_·_mermaid_·_excalidraw-6fa8dd?style=for-the-badge&labelColor=0e0e18"></a>
+<img alt="Works offline" src="https://img.shields.io/badge/works-offline-f5c842?style=for-the-badge&labelColor=0e0e18">
 
 <br><br>
 
@@ -19,7 +16,7 @@
 
 <br>
 
-[**Quick start**](#-quick-start) · [Watch it explain](#-it-explains-itself) · [6 diagram types](#-six-diagram-types-one-proven-model) · [Dark, light, your brand](#-dark-light-or-your-brand) · [Import](#-bring-the-diagram-you-already-have) · [Export](#-export-anywhere) · [Every agent](#-install-in-any-agent)
+[**quick start**](#00--three-steps-then-it-explains-itself) · [see it explain](#01--it-shows-what-happens-not-just-boxes) · [6 diagrams](#02--six-diagrams-one-proven-model) · [your brand](#03--dark-light-or-your-brand) · [import](#04--bring-the-diagram-you-already-have) · [export](#05--export-anywhere) · [every agent](#06--install-in-any-agent)
 
 <br>
 
@@ -37,7 +34,7 @@
 
 <br>
 
-## ⚡ Quick start
+## 00 · three steps, *then it explains itself*
 
 <table>
 <tr>
@@ -49,7 +46,7 @@
 npx skills add NebulaTris/archproof
 ```
 
-<sub>Finds your agents and installs for each of them. Other ways: <a href="#-install-in-any-agent">every agent</a>.</sub>
+<sub>Finds your agents and installs for each of them. Other ways: <a href="#06--install-in-any-agent">every agent</a>.</sub>
 
 </td>
 <td width="33%" valign="top">
@@ -81,11 +78,13 @@ No server, no account, no build step. You need `python3` and `git`; a Chrome-fam
 
 <br>
 
-## 🎬 It explains itself
+## 01 · it shows what happens, *not just boxes*
 
 Most architecture diagrams show boxes. Archproof shows **what happens**. Pick a flow (*save a note*, *a request comes in*, *train a model*) and it plays hop by hop. Each step floats a card on the map with what happens, how, and the exact line of code behind it.
 
 <img src="docs/img/hero-flow.jpg" alt="A flow playing on the map: step 3 of 4 says 'One INSERT into notes.db, and the row id comes back', with the code self.db = sqlite3.connect(path) at notebox/store.py:12" width="100%">
+
+<sub><code>FIG. 01</code> · a flow playing, step 3 of 4, with the line of code behind it</sub>
 
 <table>
 <tr>
@@ -144,13 +143,13 @@ Four levels: system → components → classes → a single function, with its s
 
 <br>
 
-## 🧭 Six diagram types, one proven model
+## 02 · six diagrams, *one proven model*
 
 Press **`D`** (or the **Diagram** button) to see the same architecture another way. Every type is drawn from the same evidence-checked boxes, arrows and flows, so none of them can drift from the code. Each one animates in and exports as PNG, SVG and Figma layers.
 
 <table>
 <tr>
-<td width="33%" align="center"><img src="docs/img/theme-midnight.jpg" alt="Architecture map"><br><b>Architecture map</b><br><sub>swimlanes, proven arrows, drill-down</sub></td>
+<td width="33%" align="center"><img src="docs/img/theme-brand.jpg" alt="Architecture map"><br><b>Architecture map</b><br><sub>swimlanes, proven arrows, drill-down</sub></td>
 <td width="33%" align="center"><img src="docs/img/type-sequence.jpg" alt="Sequence diagram"><br><b>Sequence</b><br><sub>a flow as messages over time</sub></td>
 <td width="33%" align="center"><img src="docs/img/type-swimlane.jpg" alt="Swimlane diagram"><br><b>Swimlane</b><br><sub>a flow, step by step, by group</sub></td>
 </tr>
@@ -163,7 +162,7 @@ Press **`D`** (or the **Diagram** button) to see the same architecture another w
 
 <br>
 
-## 🎨 Dark, light, or your brand
+## 03 · dark, light, *or your brand*
 
 Six built-in themes, switched with **`T`** or the palette button. The page remembers each reader's choice.
 
@@ -180,7 +179,7 @@ Six built-in themes, switched with **`T`** or the palette button. The page remem
 </tr>
 </table>
 
-### Onboard your organisation's DESIGN.md
+### onboard your organisation's *DESIGN.md*
 
 Bring your design system and the map wears it: your background, text, accent, card, muted and border colours, your secondary accents, and your body, heading and code fonts. Ask your agent:
 
@@ -188,7 +187,7 @@ Bring your design system and the map wears it: your background, text, accent, ca
 map this repo in our brand, using docs/DESIGN.md
 ```
 
-It reads a **DESIGN.md**, **CSS variables**, a **JSON token file** or a **Tailwind config** (one of each is in [`examples/design`](examples/design)), works out which colour is which from the names and words around it, and reports the text and accent contrast against WCAG AA. Two fictional companies' design files:
+It reads a **DESIGN.md**, **CSS variables**, a **JSON token file** or a **Tailwind config** (one of each is in [`examples/design`](examples/design)), works out which colour is which from the names and words around it, and reports the text and accent contrast against WCAG AA. Two fictional companies' design files, and this README's own:
 
 <table>
 <tr>
@@ -221,6 +220,15 @@ It reads a **DESIGN.md**, **CSS variables**, a **JSON token file** or a **Tailwi
 
 </td>
 </tr>
+<tr>
+<td colspan="2" valign="top">
+
+**NebulaTris** · this README · the banner, the GIF and the feature screenshots here wear the design system of [nebulatris.co](https://nebulatris.co): `#08080e` canvas, `#e8e4d9` warm paper text, one coral accent `#e8855a`, gold, purple and teal as secondary accents, *Playfair Display* headings, Inter body and JetBrains Mono labels, read straight from its design-system document by `brand.py`.
+
+<img src="docs/img/theme-brand.jpg" alt="The notebox map in NebulaTris's brand: near-black canvas, warm off-white text, coral accent, Playfair Display headings" width="100%">
+
+</td>
+</tr>
 </table>
 
 What the agent runs behind the scenes (real output, JSON folded onto fewer lines):
@@ -238,7 +246,7 @@ $ python3 scripts/brand.py examples/design/lumen-DESIGN.md --name Lumen --save l
 
 <br>
 
-## 📥 Bring the diagram you already have
+## 04 · bring the diagram *you already have*
 
 Already have an architecture diagram in **draw.io**, **Mermaid**, **Excalidraw** or **PlantUML**? Archproof reads all four, including `.drawio.svg` and `.drawio.png` exports that carry the diagram inside.
 
@@ -266,7 +274,7 @@ Or just ask: *"import docs/architecture.drawio and check it against the code"*, 
 
 <br>
 
-## 📤 Export anywhere
+## 05 · export *anywhere*
 
 <table>
 <tr>
@@ -294,7 +302,7 @@ From the command line: `export.py <model> --mermaid out.md`, `--excalidraw out.e
 
 <br>
 
-## 🔌 Install in any agent
+## 06 · install in *any agent*
 
 `npx skills add NebulaTris/archproof` covers almost everything. Each agent's own route:
 
@@ -331,7 +339,7 @@ Then ask for a map in plain words. Check the setup any time with `python3 <skill
 
 <br>
 
-## 💬 Use it
+## 07 · just *ask*
 
 Ask in plain words:
 
@@ -353,7 +361,7 @@ The page lands in the repo root as `<repo>.archproof.html`; the model stays in `
 
 <br>
 
-## ⌨️ Reading the map
+## 08 · reading *the map*
 
 | Do | How |
 |---|---|
@@ -372,7 +380,7 @@ The page lands in the repo root as `<repo>.archproof.html`; the model stays in `
 
 <br>
 
-## 🧠 Open-weight models
+## 09 · open-weight *models*
 
 Archproof doesn't depend on any one model or vendor feature: it needs an agent that can read files and run shell commands. So it's built to work with open-weight models (Qwen, Llama, DeepSeek, GLM, Kimi, gpt-oss…) served by Ollama, vLLM, llama.cpp, LM Studio or OpenRouter, from agents like Pi, OpenCode, Hermes or Codex.
 
@@ -392,7 +400,7 @@ pi --provider ollama --model qwen2.5-coder:32b "map this repo"
 
 <br>
 
-## 🔍 How it stays accurate
+## 10 · how it *stays accurate*
 
 1. **Every connection carries evidence**: the file, line and exact text of the import, call, query or publish. The validator checks that the text is really there at the mapped commit.
 2. **Every line range is checked**: each function page must contain the function it names; listed calls must appear in its body; linked callers must really call it.
@@ -404,7 +412,7 @@ Every diagram type, export and import is drawn from this one checked model.
 
 <br>
 
-## ⚙️ How it works
+## 11 · how it *works*
 
 ```
                  brand.py (DESIGN.md)    import_diagram.py (draw.io · Mermaid · Excalidraw · PlantUML)
@@ -445,7 +453,7 @@ The renderer is one file, `assets/template.html`: inline SVG and vanilla JavaScr
 
 <br>
 
-## ❓ FAQ
+## 12 · *questions*
 
 <details><summary><b>Does it change my code or send it anywhere?</b></summary><br>No. The only file it writes in your repo is the HTML page, and the scripts make no network calls. Your agent reads the code the way it reads any file you work on together; with a local model nothing leaves your machine. One thing the page itself does: when online, it loads its two fonts (Inter and JetBrains Mono) from Google Fonts, plus any brand <code>fontUrl</code> you set; offline it uses system fonts.<br><br></details>
 

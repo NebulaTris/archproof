@@ -53,6 +53,7 @@ Every factual claim in the [README](../README.md), where it appears, and the che
 | The brand becomes the default theme | same | Screenshots `brand-lumen.jpg`, `brand-ember.jpg` open in the brand theme | ✅ |
 | Fonts show if installed, or via `fontUrl` (Google Fonts or Bunny Fonts) | same | The template only loads `fontUrl` from those two hosts; the validator warns otherwise | ✅ |
 | The `brand.py` output block | same | Real output, with the JSON folded onto fewer lines | ✅ |
+| This README's banner, GIF and feature screenshots use the NebulaTris design system | same | Brand produced by `brand.py` from the nebulatris.co design-system document (paper `#08080e`, ink `#e8e4d9`, accent `#e8855a`, accents gold `#f5c842`, purple `#7f77dd`, teal `#5dcaa5`, Inter, Playfair Display, JetBrains Mono); screenshots taken with those fonts installed. Theme-gallery and Lumen/Ember screenshots show their own themes | ✅ |
 
 ## Existing diagrams
 
