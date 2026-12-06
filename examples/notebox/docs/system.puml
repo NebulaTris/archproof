@@ -1,0 +1,13 @@
+@startuml
+package "Front" {
+  [web/app.js] as web
+  component cli.py as cli
+}
+component "server.py" as server
+component search.py as search
+database "notes.db" as db
+web --> server : HTTP
+search --> server : results
+server --> db
+cli -> search
+@enduml

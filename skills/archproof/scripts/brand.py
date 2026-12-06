@@ -63,6 +63,7 @@ def contrast(a, b):
 
 
 def first_font(stack):
+    stack = re.sub(r"font[-_ ]?family\s*:\s*", "", stack, flags=re.I)
     for f in re.split(r",", stack):
         f = f.strip().strip("'\"` ")
         if f and not re.match(r"(ui-|system-ui|-apple|sans-serif|serif|monospace|var\(|inherit|Georgia$|Menlo$|Consolas$)", f):

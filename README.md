@@ -1,220 +1,251 @@
 <div align="center">
 
-# Archproof
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/banner-dark.jpg">
+  <img src="docs/img/banner-light.jpg" alt="Archproof: architecture diagrams that can't lie" width="100%">
+</picture>
 
-**Architecture diagrams that can't lie.**
+<br>
 
-Point your coding agent at any repo. Archproof maps it into one interactive page, from the whole system down to a single function, then **animates how it works**: each flow plays hop by hop with a plain-English explanation and the exact line of code that makes each step true.
+**Point your coding agent at any repo. Get one interactive page that maps it from the whole system down to a single function,<br>then *animates how it works*, with the line of code that proves every step.**
 
-<img src="docs/demo.gif" alt="Archproof on notebox, a small demo app: the map building itself, hovering a connection to see the code that proves it, playing a flow as a sequence diagram, drilling down to a function, and the export menu" width="100%">
+<br>
 
-Works in **Claude Code · Codex · Cursor · GitHub Copilot · Pi · Kiro · Qoder · OpenCode · Hermes · Windsurf · Gemini CLI · Factory Droid** and any agent that reads `SKILL.md`, with frontier or open-weight models.
+[**Quick start**](#-quick-start) · [Watch it explain](#-it-explains-itself) · [6 diagram types](#-six-diagram-types-one-proven-model) · [Dark, light, your brand](#-dark-light-or-your-brand) · [Import](#-bring-the-diagram-you-already-have) · [Export](#-export-anywhere) · [Every agent](#-install-in-any-agent)
 
-[Quick start](#quick-start) · [What makes it different](#what-makes-it-different) · [Diagram types](#six-diagram-types-one-proven-model) · [Your brand](#make-it-look-like-your-brand) · [Import](#start-from-a-diagram-you-already-have) · [Export](#download-and-convert) · [Install per agent](#install-per-agent) · [Open-weight models](#open-weight-models)
+<br>
+
+`Claude Code` · `Codex` · `Cursor` · `GitHub Copilot` · `Pi` · `Kiro` · `Qoder` · `OpenCode` · `Hermes` · `Windsurf` · `Gemini CLI` · `Factory Droid`<br>
+<sub>and any agent that reads <code>SKILL.md</code>, with frontier or open-weight models</sub>
+
+<br>
+
+<img src="docs/demo.gif" alt="Archproof on notebox: the map builds itself, a connection shows the code that proves it, a flow plays and explains each step, the six diagram types, drilling down to a function, themes and the export menu" width="100%">
+
+<sub>The demo maps <a href="examples/notebox">notebox</a>, a tiny note app written for this repo. Download <a href="examples/notebox/notebox.archproof.html"><code>notebox.archproof.html</code></a> and open it to try every feature.</sub>
 
 </div>
 
----
+<br>
 
-## Quick start
+## ⚡ Quick start
 
-**1. Install** (one command, finds every agent on your machine):
+<table>
+<tr>
+<td width="33%" valign="top">
+
+**1 · Install**
 
 ```bash
 npx skills add NebulaTris/archproof
 ```
 
-**2. Ask** your agent, in the repo you want mapped:
+<sub>Finds your agents and installs for each of them. Other ways: <a href="#-install-in-any-agent">every agent</a>.</sub>
+
+</td>
+<td width="33%" valign="top">
+
+**2 · Ask**
 
 ```text
 map this repo
 ```
 
-**3. Open** the page it writes, `<repo>.archproof.html`, in any browser. Press **▶ Take the tour → Autoplay**, or open it with `#tutorial` at the end of the address, and watch it explain itself.
+<sub>In the repo you want mapped, in plain words. The agent does the rest.</sub>
 
-That's it. No server, no account, nothing leaves your machine. You need `python3` and `git`; a Chrome-family browser lets it check its own layout.
+</td>
+<td width="33%" valign="top">
 
-> Prefer a plugin? `/plugin marketplace add NebulaTris/archproof` in Claude Code, `codex plugin marketplace add NebulaTris/archproof` in Codex, `pi install https://github.com/NebulaTris/archproof` in Pi. [Every agent →](#install-per-agent)
+**3 · Open**
 
----
+```text
+<repo>.archproof.html
+```
 
-## What makes it different
+<sub>In any browser. Press <b>Take the tour → ▶ Autoplay</b> and watch it explain itself.</sub>
 
-| | |
-|---|---|
-| **It animates how the code works** | Flows like *save a note* or *a request comes in* play hop by hop. Each step floats a card on the map: what happens, how, and the line of code that proves it (`server.py:28 · note = store.save(...)`). The same flow runs as a sequence diagram beside it (`Q`). |
-| **A tutorial that plays itself** | The tour can autoplay: each map **builds itself** (groups, then boxes column by column, then every arrow drawn from its source), its flow plays, and it moves on to the next level. Great for onboarding, demos and screen recordings. `B` replays any build. |
-| **Every arrow is proven** | Each connection carries the exact file, line and code that makes it true, checked against the code at a pinned commit. Hover any arrow to see it. If the code doesn't prove it, it isn't drawn. |
-| **System → function** | Four levels: system, components, classes, one function (with its steps in plain words). Click ⊕ to drill in, `Esc` to go back. |
-| **Checks old diagrams** | Point it at your team's Mermaid, Excalidraw, draw.io or PlantUML diagram: it lists boxes that no longer exist, arrows that are wrong or backwards, and connections the diagram misses. |
-| **One self-contained file** | Opens offline, sends as an attachment, works in any browser, readable by keyboard and screen reader. |
+</td>
+</tr>
+</table>
 
-Also: focus boxes, *why it matters* on every part, trace and route (shift-click), search (`/`), code links to GitHub/GitLab/Bitbucket or straight into VS Code, Cursor, IntelliJ or Zed.
+No server, no account, no build step. You need `python3` and `git`; a Chrome-family browser lets the agent check its own layout. The scripts make no network calls.
 
----
+<br>
 
-## Six diagram types, one proven model
+## 🎬 It explains itself
 
-Press **D** (or the **Diagram** button) to see the same architecture another way. Every type is drawn from the same evidence-checked boxes, arrows and flows, so none of them can drift from the code.
+Most architecture diagrams show boxes. Archproof shows **what happens**. Pick a flow (*save a note*, *a request comes in*, *train a model*) and it plays hop by hop. Each step floats a card on the map with what happens, how, and the exact line of code behind it.
 
-| Type | Shows | Best for |
-|---|---|---|
-| **Architecture map** | boxes in swimlanes, proven arrows, drill-down | the big picture |
-| **Sequence** | a flow as messages over time, with a note per step | how a request or job moves |
-| **Swimlane** | a flow step by step, laid out by team or layer | handoffs between parts |
-| **Layer stack** | groups as layers, top to bottom, with calls out | explaining layering to non-engineers |
-| **Dependency matrix** | who calls whom; hover a cell for the proof | spotting coupling and hubs |
-| **Tree** | every level from system to single function | finding your way around |
+<img src="docs/img/hero-flow.jpg" alt="A flow playing on the map: step 3 of 4 says 'One INSERT into notes.db, and the row id comes back', with the code self.db = sqlite3.connect(path) at notebox/store.py:12" width="100%">
 
-Each one animates in, exports to PNG, SVG and Figma, and sequence and swimlane also export as Mermaid.
+<table>
+<tr>
+<td width="50%" valign="top">
 
----
+**▶ A tutorial that plays itself**<br>
+The tour can autoplay. Each map **builds itself**: groups, then boxes column by column, then every arrow drawing out from its source. Then its flow plays and explains each step, and the tour moves on to the next level. Add `#tutorial` to the end of the address to start it straight away, which also makes it great for onboarding sessions and screen recordings. `B` replays any build.
 
-## Make it look like your brand
+</td>
+<td width="50%" valign="top">
 
-Bring your `DESIGN.md`, CSS tokens, a JSON token file or a Tailwind config and the map takes your colours and fonts:
+<img src="docs/img/build.jpg" alt="The map halfway through building itself: some boxes and arrows drawn, others still appearing" width="100%">
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+<img src="docs/img/flow-sequence.jpg" alt="The same flow shown as a sequence diagram in a panel beside the map, in step with the animation" width="100%">
+
+</td>
+<td width="50%" valign="top">
+
+**⇄ The same flow as a sequence diagram**<br>
+Press `Q` while a flow plays: a sequence diagram opens beside the map and moves in step with it. Click a message to jump to that step. Export it as SVG or Mermaid.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+**✓ Every arrow has receipts**<br>
+Hover any connection to see the file, line and code that makes it true, checked against the code at a pinned commit. If the code doesn't prove a connection, it isn't drawn. One click opens the line in VS Code, Cursor, IntelliJ or Zed, or on GitHub, GitLab or Bitbucket.
+
+</td>
+<td width="50%" valign="top">
+
+<img src="docs/img/proof.jpg" alt="Hovering the server.py to search.py arrow shows the evidence: ids = index.query(q) at notebox/server.py:20" width="100%">
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+<img src="docs/img/detail.jpg" alt="The function page for SearchIndex.query(): its code path, signature, a plain-English summary and its steps in order" width="100%">
+
+</td>
+<td width="50%" valign="top">
+
+**⊕ From the system to one function**<br>
+Four levels: system → components → classes → a single function, with its steps in plain English, what it calls and who calls it. Click ⊕ to drill in, `Esc` to come back out.
+
+</td>
+</tr>
+</table>
+
+<br>
+
+## 🧭 Six diagram types, one proven model
+
+Press **`D`** (or the **Diagram** button) to see the same architecture another way. Every type is drawn from the same evidence-checked boxes, arrows and flows, so none of them can drift from the code. Each one animates in and exports as PNG, SVG and Figma layers.
+
+<table>
+<tr>
+<td width="33%" align="center"><img src="docs/img/theme-midnight.jpg" alt="Architecture map"><br><b>Architecture map</b><br><sub>swimlanes, proven arrows, drill-down</sub></td>
+<td width="33%" align="center"><img src="docs/img/type-sequence.jpg" alt="Sequence diagram"><br><b>Sequence</b><br><sub>a flow as messages over time</sub></td>
+<td width="33%" align="center"><img src="docs/img/type-swimlane.jpg" alt="Swimlane diagram"><br><b>Swimlane</b><br><sub>a flow, step by step, by group</sub></td>
+</tr>
+<tr>
+<td width="33%" align="center"><img src="docs/img/type-layers.jpg" alt="Layer stack"><br><b>Layer stack</b><br><sub>groups as layers, with calls out</sub></td>
+<td width="33%" align="center"><img src="docs/img/type-matrix.jpg" alt="Dependency matrix"><br><b>Dependency matrix</b><br><sub>who calls whom; hover a cell for proof</sub></td>
+<td width="33%" align="center"><img src="docs/img/type-tree.jpg" alt="Tree of every level"><br><b>Tree</b><br><sub>every level, system to function</sub></td>
+</tr>
+</table>
+
+<br>
+
+## 🎨 Dark, light, or your brand
+
+Six built-in themes, switched with **`T`** or the palette button. The page remembers each reader's choice.
+
+<table>
+<tr>
+<td width="33%" align="center"><img src="docs/img/theme-midnight.jpg" alt="Midnight theme"><br><sub><b>Midnight</b> · dark, the default</sub></td>
+<td width="33%" align="center"><img src="docs/img/theme-daylight.jpg" alt="Daylight theme"><br><sub><b>Daylight</b> · light</sub></td>
+<td width="33%" align="center"><img src="docs/img/theme-blueprint.jpg" alt="Blueprint theme"><br><sub><b>Blueprint</b> · deep blue</sub></td>
+</tr>
+<tr>
+<td width="33%" align="center"><img src="docs/img/theme-paper.jpg" alt="Paper theme"><br><sub><b>Paper</b> · warm light</sub></td>
+<td width="33%" align="center"><img src="docs/img/theme-contrast.jpg" alt="High contrast theme"><br><sub><b>High contrast</b> · for accessibility</sub></td>
+<td width="33%" align="center"><img src="docs/img/theme-editorial.jpg" alt="Editorial theme"><br><sub><b>Editorial</b> · one accent, for docs and print</sub></td>
+</tr>
+</table>
+
+### Onboard your organisation's DESIGN.md
+
+Bring your design system and the map wears it: your background, text, accent, card, muted and border colours, your secondary accents, and your body, heading and code fonts. Ask your agent:
 
 ```text
 map this repo in our brand, using docs/DESIGN.md
 ```
 
-Under the hood that's `scripts/brand.py`. It finds your background, text, accent, surface, muted and border colours plus your body, heading and code fonts, checks contrast (WCAG AA), and makes them the map's default theme. Save it once (`--save acme`) and reuse it on every repo (`--use acme`). Six built-in themes are there too: Midnight, Daylight, Blueprint, Paper, High contrast and Editorial (`T` cycles).
+It reads a **DESIGN.md**, **CSS variables**, a **JSON token file** or a **Tailwind config**, works out which colour is which from the words around it, and checks contrast before using it. Here are two fictional companies' design files from [`examples/design`](examples/design):
 
----
+<table>
+<tr>
+<td width="50%" valign="top">
 
-## Start from a diagram you already have
+**Lumen** · light · [`lumen-DESIGN.md`](examples/design/lumen-DESIGN.md)
 
-Already have an architecture diagram? Import it, and keep your team's boxes and names:
-
-```text
-import docs/architecture.drawio into the map and check it against the code
+```markdown
+| `--bg`      | `#FBFAF7` | Page background |
+| `--text`    | `#1F2433` | Main text       |
+| `--accent`  | `#3D5AFE` | Brand accent    |
+- Headings: "Fraunces", Georgia, serif
 ```
 
-`scripts/import_diagram.py` reads **draw.io** (`.drawio`, `.xml`, `.drawio.svg`, `.drawio.png`), **Mermaid** (`.mmd` or Markdown), **Excalidraw** and **PlantUML** (`.puml`). It adds a view drawn in your diagram's words. Arrows the code proves stay, with evidence. Backwards arrows are turned round. Arrows the code doesn't prove are left out and listed. Connections you missed are added. The same readers power the drift check.
+<img src="docs/img/brand-lumen.jpg" alt="The notebox map in Lumen's brand: warm paper background, indigo accent, serif headings" width="100%">
 
----
+</td>
+<td width="50%" valign="top">
 
-## Download and convert
+**Ember** · dark · [`ember-DESIGN.md`](examples/design/ember-DESIGN.md)
 
-From the **Download** button:
-
-| Format | What you get |
-|---|---|
-| **PNG** / **SVG** | The current view as an image, exactly as it looks (any diagram type, any theme). |
-| **Figma** | Copies the current view with every colour, stroke and font baked in. Press ⌘V / Ctrl+V in Figma and each box, line and label arrives as an editable layer. If the clipboard is blocked, it downloads a `-figma.svg` instead. |
-| **Excalidraw** | An editable `.excalidraw` file: boxes, swimlanes and bound arrows at the chart's positions, with code links. |
-| **Mermaid** | The current map as a flowchart (or the current flow as a `sequenceDiagram`). |
-| **Mermaid, every level** / **Flows as sequence diagrams** | One Markdown file per kind, ready for GitHub, Notion or Confluence. |
-| **Model (JSON)** / **This page** | The whole model, or the interactive HTML to send to someone. |
-
-From the command line: `export.py <model> --mermaid out.md`, `--excalidraw out.excalidraw`, `--sequence flows.md`.
-
----
-
-## Install per agent
-
-`npx skills add NebulaTris/archproof` covers almost everything. Here is each agent's own way, all tested on the repo except where marked:
-
-| Agent | Install | Then |
-|---|---|---|
-| **Any Agent Skills host** (Cursor, Copilot, Gemini CLI, Windsurf, Amp, Cline, Droid, Kiro, Qoder…) | `npx skills add NebulaTris/archproof` | ask *"map this repo"* |
-| **Claude Code** | `/plugin marketplace add NebulaTris/archproof` then `/plugin install archproof@archproof` | `/archproof` or ask |
-| **Codex** | `codex plugin marketplace add NebulaTris/archproof` then `codex plugin add archproof@archproof` | `$archproof` or ask |
-| **Pi** | `pi install https://github.com/NebulaTris/archproof`, then `/reload` | `/skill:archproof` or ask |
-| **GitHub Copilot** | `npx skills add NebulaTris/archproof -a github-copilot` (or copy to `~/.copilot/skills/archproof`) | ask |
-| **Cursor** | `npx skills add NebulaTris/archproof -a cursor` (or `~/.cursor/skills/archproof`) | `/archproof` or ask |
-| **Kiro** | `npx skills add NebulaTris/archproof -a kiro-cli`, or import `https://github.com/NebulaTris/archproof/tree/main/skills/archproof` in Kiro | ask |
-| **Qoder** | `npx skills add NebulaTris/archproof -a qoder` (a `.qoder-plugin` manifest is included, untested) | ask |
-| **OpenCode** | `npx skills add NebulaTris/archproof -a opencode` (or `~/.config/opencode/skills/archproof`) | ask |
-| **Hermes** | `npx skills add NebulaTris/archproof -a hermes-agent` (or `~/.hermes/skills/archproof`) | `/skills` or ask |
-| **Claude** (desktop/web) | Settings → Capabilities → Skills → Upload skill (zip `skills/archproof`) | ask |
-| **From a clone** | `git clone https://github.com/NebulaTris/archproof && ./archproof/install.sh` (every agent found), `install.sh codex pi` (just those), `install.sh --project` (into the current repo for your team) | |
-
-Check the setup any time: `python3 <skills folder>/archproof/scripts/doctor.py`.
-
-> **Tested:** the skill passes `agentskills validate`. `claude plugin validate` passes, and the Claude Code and Codex marketplaces install it end to end. `pi install` loads it into Pi's skill list. `npx skills add` installs it for Cursor, Copilot, Droid, Gemini CLI, Kiro, Qoder and Windsurf. Hermes and OpenCode list it. The Qoder and Factory plugin manifests and Copilot's plugin marketplace are included but untested.
-> **While the repo is private**, remote installs need your GitHub access (git credentials or `gh auth login`).
-
----
-
-## Use it
-
-Ask in plain words:
-
-- *"Map this repo."* · *"Map the `services/billing` folder."*
-- *"I'm new here. Give me a tutorial of how this codebase fits together."*
-- *"Update the architecture map; I've merged a few PRs since."* (it updates from the git diff)
-- *"Is our diagram in `docs/arch.mmd` still true?"* · *"Import `docs/system.puml` and check it."*
-- *"Map this repo in our brand from `DESIGN.md`, and give me Mermaid and Excalidraw versions too."*
-
-What the agent does:
-
-1. **Scaffolds** the map straight from the code: modules, every import with the line that proves it, libraries, classes and functions with exact line ranges (Python, JavaScript/TypeScript and Go; other languages are mapped by hand).
-2. **Reads and writes**: replaces placeholders with what each part does and why it matters, writes animated flows with an explanation per step, a tour and function pages.
-3. **Validates** everything against the code at the current commit, checks coverage, and checks its own claims (with a separate sub-agent where the tool has one).
-4. **Untangles, builds and measures** the layout in a headless browser, then tells you where the file is and anything it couldn't confirm.
-
-The page lands in the repo root as `<repo>.archproof.html`. The model is kept in `~/.archproof/maps/<repo>.json`, so the next run is an update. Nothing else in your repo is touched.
-
----
-
-## Open-weight models
-
-Archproof doesn't depend on any one model or vendor feature. It runs anywhere an agent can read files and run shell commands, including open-weight models (Qwen, Llama, DeepSeek, GLM, Kimi, gpt-oss…) served through Ollama, vLLM, llama.cpp, LM Studio or OpenRouter and used from Pi, OpenCode, Hermes, Codex or Cursor.
-
-It's built so smaller models succeed:
-
-- **The scripts do the hard, exact parts.** `scaffold.py` writes the structure, evidence and line ranges; the model writes words. Nothing depends on a model remembering line numbers.
-- **Every check prints its own fix.** Each problem comes with a `fix:` line the model can act on directly.
-- **A compact path** in `SKILL.md` for small contexts: one view at a time, validate after each, never rewrite the whole model.
-- **Sub-agents are optional.** The claim check uses one where the host has it and runs inline otherwise.
-- **Short instructions:** `SKILL.md` is about 1,500 words, well under the ~5,000-token budget hosts like Hermes recommend.
-
-Example: Pi with a local Ollama model
-
-```json
-// ~/.pi/agent/models.json
-{ "providers": { "ollama": { "baseUrl": "http://localhost:11434/v1", "api": "openai-completions", "apiKey": "ollama",
-  "models": [{ "id": "qwen2.5-coder:32b" }] } } }
+```markdown
+- Background: #0B0B10 (near-black canvas)
+- Text: #ECE7DC (warm off-white)
+- Accent (brand): #FF7A45
+| Display font | "Playfair Display" |
 ```
 
-```bash
-pi --provider ollama --model qwen2.5-coder:32b "map this repo"
+<img src="docs/img/brand-ember.jpg" alt="The notebox map in Ember's brand: near-black background, coral accent, serif headings" width="100%">
+
+</td>
+</tr>
+</table>
+
+What the agent runs behind the scenes (real output, JSON folded onto fewer lines):
+
+```console
+$ python3 scripts/brand.py examples/design/lumen-DESIGN.md --name Lumen --save lumen
+{ "name": "Lumen", "paper": "#fbfaf7", "ink": "#1f2433", "accent": "#3d5afe",
+  "surface": "#ffffff", "muted": "#6b7080", "line": "#e4e1da",
+  "accents": ["#0f9d8a", "#c2410c"], "font": "Inter", "display": "Fraunces", "mono": "IBM Plex Mono" }
+  text contrast 14.8:1 ok (WCAG AA)
+  accent contrast 4.9:1 ok for lines and focus
 ```
 
-For good maps, use a model that can reliably edit JSON and follow multi-step instructions (roughly 30B+ coding models). Smaller ones work best on the compact path.
+`--save lumen` keeps the profile in `~/.archproof/brands/`, so every repo after that is one line: `brand.py --use lumen --write <model>`. Your brand becomes the default theme, with the six built-in themes still one click away. Fonts show when the reader has them installed; add a Google Fonts or Bunny Fonts stylesheet as `fontUrl` to load them for everyone.
 
----
+<br>
 
-## Reading the map
+## 📥 Bring the diagram you already have
 
-| Do | How |
-|---|---|
-| See what a box is | Hover it (or Tab to it). The side panel shows what it does, why it matters, its code path, members and connections. |
-| See why a line exists | Hover the line: the panel shows the code that proves it, with a link. |
-| Drill in / back out | Click a box with ⊕ or press Enter on it / press `Esc` or use the breadcrumbs. |
-| Take the tour | **Take the tour**, top right; **▶ Autoplay** in the card plays it as a tutorial. |
-| Change diagram type | **Diagram** button, bottom right, or `D`. |
-| Play a flow | Pick one in the bottom bar. `←` `→` step, `space` plays, `Q` shows it as a sequence diagram. |
-| Replay the build | `B`. |
-| Trace / route | Shift-click a box; shift-click another to find the path between them. |
-| Find something | `/`, then type. |
-| Change theme | Palette button, bottom right, or `T`. |
-| Download or convert | Download button, bottom right. |
-| Pan and zoom | Drag or scroll; `⌘`/`Ctrl` + scroll or pinch to zoom; `⇧1` fits, `⇧0` is 100%. |
-| Share a view | The URL keeps the view, flow step and trace. |
+Already have an architecture diagram in **draw.io**, **Mermaid**, **Excalidraw** or **PlantUML**? Archproof reads all four, including `.drawio.svg` and `.drawio.png` exports that carry the diagram inside.
 
----
+**Import it**, keeping your team's boxes and names but only the arrows the code proves. This is real output on [`examples/notebox/docs/system.puml`](examples/notebox/docs/system.puml):
 
-## Check an existing diagram (drift)
-
-Most architecture diagrams are drawn once and slowly stop being true. Archproof can tell you how far yours has drifted:
-
-```bash
-python3 skills/archproof/scripts/drift.py ~/.archproof/maps/myrepo.json docs/architecture.mmd
+```console
+$ python3 scripts/import_diagram.py . docs/system.puml --title "Our PlantUML, checked"
+import: plantuml system.puml → view 'imported' in ~/.archproof/maps/notebox.json
+  5/5 boxes matched the code; 2 arrows proven, 1 turned the right way round, 1 proven connections added, 1 left out
+  ✗ left out: server.py → notes.db: the code does not prove it
 ```
 
-```
+**Or check it for drift**, for example in CI (exit code 1 when the diagram is wrong). Real output on [`examples/notebox/docs/architecture.mmd`](examples/notebox/docs/architecture.mmd):
+
+```console
+$ python3 scripts/drift.py ~/.archproof/maps/notebox.json docs/architecture.mmd
 mermaid diagram: 7/7 boxes match the code map, 3/5 arrows are proven by code
   ✗ search.py → server.py: drawn the wrong way round: the code goes server.py → search.py
   ✗ app.js → store.py: no such connection in the code map
@@ -222,67 +253,203 @@ mermaid diagram: 7/7 boxes match the code map, 3/5 arrows are proven by code
   + missing from the diagram: sync.py → store.py (proven in code)
 ```
 
-That's real output on `examples/notebox/docs/architecture.mmd`. It reads Mermaid (`.mmd`, or Markdown with mermaid blocks), Excalidraw (`.excalidraw`), draw.io (`.drawio`, `.xml`, `.drawio.svg`, `.drawio.png`) and PlantUML (`.puml`). Exit code 1 when there's drift, so it can run in CI. To redraw the diagram as a proven map instead, use `import_diagram.py` ([above](#start-from-a-diagram-you-already-have)).
+Or just ask: *"import docs/architecture.drawio and check it against the code"*, or *"is our diagram in docs/arch.mmd still true?"*
 
----
+<br>
 
+## 📤 Export anywhere
 
-## How it stays accurate
+<table>
+<tr>
+<td width="55%" valign="top">
 
-1. **Every connection carries evidence**: the file, line and exact text of the import, call, query or publish. The validator checks that text is really there at the mapped commit; unproven edges are flagged and dropped.
-2. **Every line range is checked**: each function page must name a function inside its lines; listed calls must appear in its body (including calls that don't name the function, like PyTorch's `model(x)` running `forward`); linked callers must really call it.
-3. **Coverage is measured**: `coverage.py` lists the biggest source files and folders no box points at.
-4. **Claims are re-checked**: `claims.py` lists every claim, and a reader who didn't write them checks each one against the code. In testing this caught a real mistake: a summary claimed a file was only written on improvement, when the code writes it every time.
-5. **Placeholders can't ship**: anything the agent didn't fill in is flagged.
+| From the **Download** button | You get |
+|---|---|
+| **PNG** · **SVG** | the current view, exactly as it looks, in any type and theme |
+| **Figma** | the view with every colour, stroke and font baked in: press ⌘V / Ctrl+V in Figma and each box, line and label is an editable layer |
+| **Excalidraw** | an editable `.excalidraw` file with bound arrows and code links |
+| **Mermaid** | the map as a flowchart, or the current flow as a `sequenceDiagram` |
+| **Every level** · **Every flow** | one Markdown file of Mermaid diagrams, ready for GitHub, Notion or Confluence |
+| **JSON** · **HTML** | the model, or the interactive page itself |
 
-All of it runs against the code **as committed** at a pinned commit.
+</td>
+<td width="45%" valign="top">
 
----
+<img src="docs/img/export.jpg" alt="The download menu: PNG, SVG, Excalidraw, Mermaid, Figma, every level, flows as sequence diagrams, JSON and the page" width="100%">
 
-## How it works
+</td>
+</tr>
+</table>
+
+From the command line: `export.py <model> --mermaid out.md`, `--excalidraw out.excalidraw`, `--sequence flows.md`. If the browser blocks the clipboard, the Figma export downloads a `-figma.svg` to drag into Figma instead.
+
+<br>
+
+## 🔌 Install in any agent
+
+`npx skills add NebulaTris/archproof` covers almost everything. Each agent's own route:
+
+| Agent | Install | Verified |
+|---|---|:---:|
+| **Any Agent Skills host** | `npx skills add NebulaTris/archproof` (add `-g` for every project, `-a <agent>` to choose) | ✅ |
+| **Claude Code** | `/plugin marketplace add NebulaTris/archproof` → `/plugin install archproof@archproof` | ✅ |
+| **Codex** | `codex plugin marketplace add NebulaTris/archproof` → `codex plugin add archproof@archproof` | ✅ |
+| **Pi** | `pi install https://github.com/NebulaTris/archproof`, then start a new session | ✅ |
+| **Cursor** | `npx skills add NebulaTris/archproof -a cursor` | ✅ |
+| **GitHub Copilot** | `npx skills add NebulaTris/archproof -a github-copilot` | ✅ |
+| **Kiro** | `npx skills add NebulaTris/archproof -a kiro-cli` | ✅ |
+| **Qoder** | `npx skills add NebulaTris/archproof -a qoder` | ✅ |
+| **OpenCode** | `npx skills add NebulaTris/archproof -a opencode` | ✅ |
+| **Hermes** | `npx skills add NebulaTris/archproof -a hermes-agent` | ✅ |
+| **Windsurf · Gemini CLI · Factory Droid** | `npx skills add NebulaTris/archproof -a windsurf` (or `gemini-cli`, `droid`) | ✅ |
+| **From a clone** | `git clone https://github.com/NebulaTris/archproof && ./archproof/install.sh` (`install.sh codex pi` for just those, `--project` for your team's repo) | ✅ |
+| **Claude** (desktop, web) | zip the `skills/archproof` folder and upload it as a skill in Settings | — |
+
+Then ask for a map in plain words. Check the setup any time with `python3 <skills folder>/archproof/scripts/doctor.py`.
+
+<details>
+<summary><b>How each install was verified</b></summary>
+
+<br>
+
+- **From GitHub, on macOS:** `npx skills add NebulaTris/archproof` installed it for Cursor, Copilot, OpenCode, Codex, Kiro, Qoder, Hermes and Claude Code. `claude plugin marketplace add` + `install`, `codex plugin marketplace add` + `add`, and `pi install` each pulled this repo and installed the skill.
+- **On Linux:** `npx skills add` for Windsurf, Gemini CLI and Factory Droid; Pi includes the skill in what it sends the model; `hermes skills list` and `opencode debug skill` show it; `install.sh` and `install.sh --project` install it.
+- **Checks:** the skill passes `agentskills validate`; the plugin passes `claude plugin validate`.
+- **Not yet verified:** Qoder's and Factory's own plugin commands (manifests are in `.qoder-plugin/` and `.factory-plugin/`), Kiro's URL import, Copilot's plugin marketplace and the Claude desktop upload. `npx skills add` is verified for all of those agents.
+- **While this repo is private**, installing from GitHub needs your GitHub access (an SSH key or `gh auth login`).
+
+</details>
+
+<br>
+
+## 💬 Use it
+
+Ask in plain words:
+
+> *"Map this repo."* · *"Map just `services/billing`."*<br>
+> *"I'm new here. Give me a tutorial of how this codebase fits together."*<br>
+> *"Update the architecture map; I've merged a few PRs."* (it updates from the git diff)<br>
+> *"Map this repo in our brand from `DESIGN.md`."*<br>
+> *"Import `docs/system.puml` and check it against the code."*<br>
+> *"Give me Mermaid and Excalidraw versions too."*
+
+What the agent does:
+
+1. **Scaffolds** the map from the code: modules, every import with the line that proves it, libraries, classes and functions with exact line ranges. Python, JavaScript/TypeScript and Go are read automatically; other languages are mapped by hand.
+2. **Writes** what each part does and why it matters, animated flows with an explanation per step, a tour and function pages.
+3. **Checks** everything against the code at the current commit, measures coverage, and re-checks its own claims (with a separate sub-agent where the tool has one).
+4. **Lays out, builds and measures** the page in a headless browser, then tells you where the file is and anything it couldn't confirm.
+
+The page lands in the repo root as `<repo>.archproof.html`; the model stays in `~/.archproof/maps/`, so the next run is an update. Nothing else in your repo is touched.
+
+<br>
+
+## ⌨️ Reading the map
+
+| Do | How |
+|---|---|
+| Learn the codebase | **Take the tour** (top right), **▶ Autoplay** for a hands-free tutorial |
+| Play a flow | pick one in the bottom bar · `←` `→` step · `space` play/pause · `Q` sequence diagram |
+| See what a part does | hover or Tab to a box: what it does, why it matters, its code, members, connections |
+| See why a line exists | hover the line: the code that proves it, with a link |
+| Drill in / out | click ⊕ (or Enter) · `Esc` or the breadcrumbs |
+| Switch diagram type | `D` or the **Diagram** button |
+| Switch theme | `T` or the palette button |
+| Replay the build | `B` |
+| Trace / find a route | shift-click a box; shift-click a second one for the path between them |
+| Search | `/` |
+| Zoom and view | scroll or pinch · `⇧1` fit · `⇧0` 100% · `F` full screen · `L` legend |
+| Share a view | the address keeps the view, diagram type, flow step and trace |
+
+<br>
+
+## 🧠 Open-weight models
+
+Archproof doesn't depend on any one model. It runs wherever an agent can read files and run shell commands, including open-weight models (Qwen, Llama, DeepSeek, GLM, Kimi, gpt-oss…) served by Ollama, vLLM, llama.cpp, LM Studio or OpenRouter, from Pi, OpenCode, Hermes, Codex or Cursor.
+
+- **Scripts do the exact work.** The scaffold writes structure, evidence and line ranges; the model writes words. Nothing depends on a model remembering line numbers.
+- **Every check prints its own fix**, as a `fix:` line the model can act on.
+- **A compact path** in `SKILL.md` for small contexts: one view at a time, validate after each.
+- **Sub-agents are optional**, and `SKILL.md` is about 1,500 words.
+
+```bash
+# Pi with a local Ollama model, set in ~/.pi/agent/models.json:
+# { "providers": { "ollama": { "baseUrl": "http://localhost:11434/v1", "api": "openai-completions",
+#   "apiKey": "ollama", "models": [{ "id": "qwen2.5-coder:32b" }] } } }
+pi --provider ollama --model qwen2.5-coder:32b "map this repo"
+```
+
+<sub>This provider format was checked against a local OpenAI-compatible server; Pi loaded the skill and sent it to the model. Roughly 30B+ coding models give good maps; smaller ones do best on the compact path.</sub>
+
+<br>
+
+## 🔍 How it stays accurate
+
+1. **Every connection carries evidence**: the file, line and exact text of the import, call, query or publish. The validator checks that the text is really there at the mapped commit.
+2. **Every line range is checked**: each function page must contain the function it names; listed calls must appear in its body; linked callers must really call it.
+3. **Coverage is measured**: the biggest files and folders no box points at are listed.
+4. **Claims are re-checked** by a reader who didn't write them. In testing this caught a summary saying a file was written only on improvement, when the code writes it every time.
+5. **Placeholders can't ship**, and the layout is measured in a real browser for lines through boxes, overlaps and crossings.
+
+Every diagram type, export and import is drawn from this one checked model.
+
+<br>
+
+## ⚙️ How it works
 
 ```
-repo ──scaffold.py──▶ model.json ◀── the agent writes what each part does
+                 brand.py (DESIGN.md)    import_diagram.py (draw.io · Mermaid · Excalidraw · PlantUML)
+                          ▼                ▼
+repo ──scaffold.py──▶ model.json ◀── the agent writes what each part does, flows, tour
                           │
-          validate.py · coverage.py · claims.py   (checked against the code)
+          validate.py · coverage.py · claims.py            (checked against the code)
                           │
      optimize_layout.py ──▶ build.py ──▶ <repo>.archproof.html ──▶ check_layout.py
                           │
-  export.py (Mermaid, Excalidraw, sequence) · drift.py / import_diagram.py (existing diagrams) · brand.py
+       export.py (Mermaid · Excalidraw · sequence) · drift.py (is an old diagram still true?)
 ```
 
-Scripts write the structure, the agent writes the meaning, a fixed renderer (`assets/template.html`, inline SVG and vanilla JS, no dependencies) draws it. Every fact sits in plain JSON next to a file, line range or evidence string that a script can verify.
+<details>
+<summary><b>Every script</b></summary>
+
+<br>
 
 | Script | Does |
 |---|---|
-| `repo_info.py` | Repo name, commit, source-link base, output paths. |
-| `scaffold.py` | Starting model from the code: modules, evidence-backed imports, libraries, classes with line ranges. |
-| `validate.py` | Checks the model against the schema and the code at the mapped commit. |
-| `coverage.py` | How much of the source the map covers, and the biggest gaps. |
-| `claims.py` | Lists every claim for an independent check; `--changed` lists only what changed. |
-| `optimize_layout.py` | Untangles crowded maps, keeping each group in place. |
-| `build.py` | Validates, then embeds the model into the renderer. Never replaces a good chart with a broken one. |
-| `check_layout.py` | Measures every map in a headless browser for lines through boxes, overlaps and crossings. |
-| `export.py` | Mermaid (every level), Excalidraw, and every flow as a Mermaid sequence diagram. |
-| `drift.py` | Checks a Mermaid, Excalidraw, draw.io or PlantUML diagram against the code. |
-| `import_diagram.py` | Turns such a diagram into a map view in its own words, keeping only proven arrows. |
-| `brand.py` | Reads a DESIGN.md, CSS, JSON tokens or Tailwind config into a brand theme, with a contrast check. |
-| `doctor.py` | Checks python, git, the browser and where the skill is installed. |
+| `repo_info.py` | repo name, commit, source-link base, output paths |
+| `scaffold.py` | the starting model: modules, evidence-backed imports, libraries, classes with line ranges |
+| `validate.py` | checks the model against the schema and the code at the mapped commit |
+| `coverage.py` | how much of the source the map covers, and the biggest gaps |
+| `claims.py` | lists every claim for an independent check |
+| `optimize_layout.py` | untangles crowded maps, keeping each group in place |
+| `build.py` | validates, then writes the single HTML page; never replaces a good page with a broken one |
+| `check_layout.py` | measures every map in a headless browser |
+| `brand.py` | DESIGN.md / CSS / JSON tokens / Tailwind → brand theme, with a contrast check and saved profiles |
+| `import_diagram.py` | a draw.io, Mermaid, Excalidraw or PlantUML diagram → a map view of proven arrows |
+| `drift.py` | checks such a diagram against the code |
+| `export.py` | Mermaid (every level), Excalidraw, every flow as a sequence diagram |
+| `doctor.py` | checks python, git, the browser and where the skill is installed |
 
-The model format is in [`skills/archproof/references/schema.md`](skills/archproof/references/schema.md); the mapping method in [`skills/archproof/references/mapping-guide.md`](skills/archproof/references/mapping-guide.md).
+The renderer is one file, `assets/template.html`: inline SVG and vanilla JavaScript, no dependencies. The model format is in [`schema.md`](skills/archproof/references/schema.md) and the method in [`mapping-guide.md`](skills/archproof/references/mapping-guide.md).
 
----
+</details>
 
-## FAQ
+<br>
 
-**Does it change my code?** No. The only file it writes inside the repo is the HTML chart. No code edits, no commits.
+## ❓ FAQ
 
-**Does it send my code anywhere?** No. The scripts make no network calls. Your agent reads the code the way it reads any file you work on with it (with a local model, nothing leaves your machine at all).
+<details><summary><b>Does it change my code or send it anywhere?</b></summary><br>No. The only file it writes in your repo is the HTML page, and the scripts make no network calls. Your agent reads the code the way it reads any file you work on together; with a local model nothing leaves your machine. (If you set a brand <code>fontUrl</code>, readers' browsers load those fonts from Google Fonts or Bunny Fonts.)<br><br></details>
 
-**How big a repo can it map?** Any size: large repos are split into one drill-down per module. Each map stays around 22 boxes or fewer so it reads at a glance.
+<details><summary><b>How big a repo can it map?</b></summary><br>Any size. Large repos become one drill-down per module, and each map stays around 22 boxes or fewer so it reads at a glance.<br><br></details>
 
-**What languages?** The scaffold reads Python, JavaScript/TypeScript and Go. Any other language works too; the agent builds the structure by hand, and validation, coverage and everything else work the same.
+<details><summary><b>Which languages?</b></summary><br>The scaffold reads Python, JavaScript/TypeScript and Go. Any other language works too: the agent writes the structure by hand, and everything else (validation, coverage, diagrams, exports) works the same.<br><br></details>
 
-**Why not 45 diagram types like diagram-design?** Those are drawn from a prompt, so they can show anything, including things that aren't true. Archproof's six types are all derived from the same evidence-checked model, so each one stays honest. More types will come the same way.
+<details><summary><b>Why six diagram types and not dozens?</b></summary><br>Tools that draw from a prompt can show anything, including things that aren't true. Archproof only offers types it can derive from the code-checked model, so each one stays honest. More will come the same way.<br><br></details>
 
-**No browser on the machine?** The map still builds; only the automatic layout check and untangling are skipped, and the agent says so.
+<details><summary><b>No browser on the machine?</b></summary><br>The page still builds. Only the automatic layout check and untangling are skipped, and the agent says so.<br><br></details>
+
+<br>
+
+<div align="center">
+<sub>Made by <a href="https://nebulatris.co">NebulaTris</a> · diagram-craft ideas inspired by <a href="https://github.com/cathrynlavery/diagram-design">diagram-design</a></sub>
+</div>

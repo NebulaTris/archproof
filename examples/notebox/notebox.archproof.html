@@ -1574,6 +1574,7 @@ function renderFlowbar(v) {
   caption();
 }
 function caption() {
+  const fb = $('#flowbar'), dk = $('#dock'); if (fb && dk) fb.style.paddingRight = (dk.offsetWidth + 34) + 'px';
   const c = $('#caption'); if (!c) return;
   if (trace && !curFlow) return traceBar(c);
   if (!curFlow) { c.innerHTML = `<span class="d">Pick a flow to play it · hover to focus · click ⊕ to drill in · shift-click to trace · Esc to go back</span>`; return; }
@@ -2331,6 +2332,7 @@ function renderAltStage(v) {
     (['sequence', 'swimlane'].includes(dtype) ? flows.map(x => `<button class="pill${x === f ? ' on' : ''}" data-af="${esc(x.id)}">▸ ${esc(x.name)}</button>`).join('') : '') +
     `<span class="ctl" style="margin-left:6px"><button id="breplay" title="Replay the animation (B)">↻ Replay</button><button id="bmap" title="Back to the map (D cycles types)">◇ Map</button></span><div id="caption"><span class="d">${esc(t[2])} · drawn from the same proven model as the map</span></div>`;
   bar.querySelectorAll('[data-af]').forEach(x => x.onclick = () => { altFlow = x.dataset.af; render(cur); });
+  bar.style.paddingRight = ($('#dock').offsetWidth + 34) + 'px';
   $('#breplay').onclick = () => render(cur);
   $('#bmap').onclick = () => setType('map');
 }
