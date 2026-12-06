@@ -348,7 +348,7 @@ body{background-color:var(--bg);background-image:
 #xprev textarea{width:100%;height:56vh;background:var(--deep);color:var(--ln);border:1px solid var(--track);border-radius:8px;font:12px/1.5 var(--mono);padding:12px;resize:none}
 
 /* flow step note: floats over the hop being played, so the story reads on the map itself */
-#stepnote{position:fixed;z-index:4;max-width:320px;padding:9px 13px;border-radius:12px;background:var(--glass2);backdrop-filter:blur(12px);
+#stepnote{position:fixed;z-index:4;max-width:380px;padding:9px 13px;border-radius:12px;background:var(--glass2);backdrop-filter:blur(12px);
   border:1px solid var(--acc);box-shadow:0 12px 32px var(--shadow);font-size:13.5px;line-height:1.45;color:var(--ln);pointer-events:none;
   opacity:0;transform:translate(-50%,calc(-100% - 14px)) scale(.96);transition:opacity .18s,transform .22s cubic-bezier(.2,.7,.3,1)}
 #stepnote.on{opacity:1;transform:translate(-50%,calc(-100% - 18px))}
@@ -416,6 +416,37 @@ body{background-color:var(--bg);background-image:
 #tour .bar i{display:block;height:100%;width:0;background:var(--flow)}
 #toast{position:fixed;left:50%;top:18px;transform:translate(-50%,-10px);z-index:20;background:var(--glass2);border:1px solid var(--flow);color:var(--ln);border-radius:10px;padding:9px 14px;font-size:13px;opacity:0;pointer-events:none;transition:.25s}
 #toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* diagram types */
+#typeb{border:1px solid var(--rail);border-radius:11px;color:var(--hi);padding:6px 10px;display:flex;align-items:center;gap:6px;background:var(--glass3);backdrop-filter:blur(10px);font:600 12px var(--sans);cursor:pointer}
+#typeb:hover,#typeb.is-alt{color:var(--ln);border-color:var(--flow)}
+#typeb svg{width:15px;height:15px}
+#ymenu button small{display:block;color:var(--dim);font-size:11px;font-weight:400;margin-top:1px}
+#ymenu button[disabled]{opacity:.4;cursor:default}
+.alt{position:absolute;inset:0;overflow:auto;padding:26px 34px 40px}
+.alt svg{display:block;margin:0 auto;max-width:100%;width:auto;height:auto;font-family:var(--sans)}
+.alt .an{animation:altin .5s cubic-bezier(.2,.7,.3,1) both;animation-delay:var(--d,0s)}
+@keyframes altin{from{opacity:0;transform:translateY(8px)}}
+@media (prefers-reduced-motion: reduce){.alt .an{animation:none}}
+.alt .bx rect,.alt rect.bx{fill:var(--panel);stroke:var(--rail);stroke-width:1.2}
+.alt .bx.focal rect{stroke:var(--focus);stroke-width:2}
+.alt .bx.can{cursor:pointer}.alt .bx.can:hover rect{stroke:var(--flow)}
+.alt .t1{fill:var(--ln);font-size:13px;font-weight:600}
+.alt .t2{fill:var(--dim);font-size:11px;font-family:var(--mono)}
+.alt .t3{fill:var(--dim);font-size:11.5px}
+.alt .hd{fill:var(--ln);font-size:15px;font-weight:700}
+.alt .lane{fill:var(--deep);stroke:var(--rail)}
+.alt .ln2{stroke:var(--rail);stroke-width:1.4;fill:none}
+.alt .ln3{stroke:var(--flow);stroke-width:1.8;fill:none}
+.alt .num{fill:var(--flow);font:600 11px var(--mono)}
+.alt .cell{stroke:var(--deep);stroke-width:1}
+.alt .cell.on{cursor:help}
+.alt .msg-note{fill:var(--dim);font-size:11.5px}
+.alt .cap{fill:var(--dim);font:10px var(--mono);letter-spacing:1.1px;text-transform:uppercase}
+#stepnote p{margin:6px 0 0;color:var(--dim);font-size:12.5px}
+#stepnote code{display:block;margin-top:7px;padding:5px 8px;border-radius:7px;background:var(--deep);font:11.5px var(--mono);color:var(--code);white-space:pre-wrap;word-break:break-word}
+#stepnote small{display:block;margin-top:3px;font:10.5px var(--mono);color:var(--dim)}
+.vtitle h1,#tour h3,.detail h2{font-family:var(--display,var(--sans))}
 </style>
 </head>
 <body>
@@ -432,7 +463,7 @@ body{background-color:var(--bg);background-image:
 <div id="key"><h4>Legend</h4><div class="legend" id="legend"></div></div>
 <div id="stage"></div>
 <div id="dock">
-<div id="lookw" class="dk"><button id="themeb" title="Theme (T cycles)"></button><div id="tmenu" class="menu"><div class="zh">Theme</div></div></div>
+<div id="typew" class="dk"><button id="typeb" title="Diagram type (D)"></button><div id="ymenu" class="menu"></div></div><div id="lookw" class="dk"><button id="themeb" title="Theme (T cycles)"></button><div id="tmenu" class="menu"><div class="zh">Theme</div></div></div>
 <div id="dlw" class="dk"><button id="dlb" title="Download or convert this architecture"></button><div id="dmenu" class="menu">
   <div class="zh">This view</div>
   <button data-d="png"><span>Image (PNG)</span><kbd>.png</kbd></button>
@@ -487,9 +518,18 @@ const M = JSON.parse(document.getElementById('model').textContent);
     hf1: mixh(P, A, 0.18), hf2: mixh(P, A, 0.1), hf3: mixh(P, A, 0.05), hubdot: mixh(P, A, 0.15), actorfill: mixh(P, A, 0.08),
     title1: I, title2: A, card1: mixh(P, '#ffffff', dark ? 0.05 : 0.7), card2: P, shadow: dark ? 'rgba(0,0,0,.45)' : 'rgba(0,0,0,.10)', edgeline: mixh(P, I, 0.14), focus: A,
   };
+  const ok = h => /^#[0-9a-f]{6}$/i.test(h || '');
+  // Optional extra tokens from a design system: surface, muted text, line colour, secondary accents.
+  if (ok(b.surface)) Object.assign(v, { panel: b.surface, nf1: mixh(b.surface, I, 0.03), nf2: b.surface, card1: b.surface, glass2: b.surface + 'f2', deep: mixh(P, b.surface, 0.6) });
+  if (ok(b.muted)) Object.assign(v, { dim: b.muted, hi: mixh(b.muted, I, 0.35) });
+  if (ok(b.line)) Object.assign(v, { rail: b.line, track: mixh(P, b.line, 0.6), edgeline: b.line });
+  const more = (b.accents || []).filter(ok);
+  if (more[0]) v.t1 = more[0]; if (more[1]) v.t2 = more[1]; if (more[2]) v.t3 = more[2];
+  const fam = f => JSON.stringify(String(f)).slice(1, -1).replace(/[;{}<>]/g, '');
   const st = document.createElement('style');
-  st.textContent = ':root[data-theme="brand"]{' + Object.entries(v).map(([k, x]) => `--${k}:${x};`).join('') + (b.font ? `--sans:${JSON.stringify(String(b.font)).slice(1, -1).replace(/[;{}<>]/g, '')},system-ui,sans-serif;` : '') + '}';
+  st.textContent = ':root[data-theme="brand"]{' + Object.entries(v).map(([k, x]) => `--${k}:${x};`).join('') + (b.font ? `--sans:${fam(b.font)},system-ui,sans-serif;` : '') + (b.mono ? `--mono:${fam(b.mono)},ui-monospace,monospace;` : '') + (b.display ? `--display:${fam(b.display)},Georgia,serif;` : '') + '}';
   document.head.appendChild(st);
+  if (/^https:\/\/fonts\.(googleapis\.com|bunny\.net)\//.test(b.fontUrl || '')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = b.fontUrl; document.head.appendChild(l); }
   let saved = null; try { saved = localStorage.getItem('archproof.theme'); } catch (e) {}
   if (!saved) document.documentElement.dataset.theme = 'brand';
 })();
@@ -656,7 +696,7 @@ function renderThemeMenu() {
 function toggleTheme() { const k = THEMES.findIndex(t => t[0] === themeNow()); setTheme(THEMES[(k + 1) % THEMES.length][0]); }
 $('#themeb').innerHTML = PALETTE_ICON; $('#dlb').innerHTML = DL_ICON;
 renderThemeMenu();
-const closeDock = except => ['#tmenu', '#dmenu'].forEach(id => { if (id !== except) $(id).classList.remove('open'); });
+const closeDock = except => ['#tmenu', '#dmenu', '#ymenu'].forEach(id => { if (id !== except) $(id).classList.remove('open'); });
 $('#themeb').onclick = e => { e.stopPropagation(); closeDock('#tmenu'); closeZoomMenu(); $('#tmenu').classList.toggle('open'); };
 $('#dlb').onclick = e => { e.stopPropagation(); closeDock('#dmenu'); closeZoomMenu(); $('#dmenu').classList.toggle('open'); };
 document.addEventListener('click', e => { if (!e.target.closest('.dk')) closeDock(); });
@@ -751,7 +791,7 @@ function doDownload(kind) {
   if (kind === 'sequence-all') return download(new Blob([sequenceAll()], { type: 'text/markdown' }), M.repo.name + '-flows.md');
   if (kind === 'figma') return copyForFigma();
   if (v.type !== 'map') return;
-  if (kind === 'mermaid') return txt(mermaidOf(v), 'mmd');
+  if (kind === 'mermaid') { if (dtype === 'sequence' || dtype === 'swimlane') { const f = (v.flows || []).find(x => x.id === altFlow) || (v.flows || [])[0]; if (f) return txt(sequenceOf(v, f), 'mmd'); } return txt(mermaidOf(v), 'mmd'); }
   if (kind === 'excalidraw') return txt(excalidrawOf(), 'excalidraw', 'application/json');
 }
 $('#dmenu').querySelectorAll('[data-d]').forEach(b => b.onclick = () => doDownload(b.dataset.d));
@@ -1289,7 +1329,7 @@ function renderMap(v) {
     g.addEventListener('blur', () => { unfocus(); hideTip(); });
   });
   svg._tokenLayer = gT;
-  const mirror = () => geom.edges.forEach(e => {
+  const myEdges = geom.edges, mirror = () => myEdges.forEach(e => {
     if (!e.lb) return;
     ['on', 'cur', 'past'].forEach(c => e.lb.classList.toggle(c, e.g.classList.contains(c)));
     e.lb.style.opacity = e.g.style.opacity;
@@ -1563,7 +1603,9 @@ function showStepNote(e, note) {
   const L = e.path.getTotalLength(), q = e.path.getPointAtLength(L / 2), pt = svgPointToScreen([q.x, q.y]);
   if (!pt) return;
   const r = $('#stage').getBoundingClientRect();
-  box.innerHTML = `<b>${curStep + 1}/${curFlow.steps.length}</b>${esc(note)}`;
+  const st = curFlow.steps[curStep] || {}, ev = e.evidence, more = st.explain || e.summary || '';
+  box.innerHTML = `<b>${curStep + 1}/${curFlow.steps.length}</b>${esc(note)}` + (more ? `<p>${esc(more)}</p>` : '') +
+    (ev && ev.match ? `<code>${esc(ev.match)}</code><small>${esc(ev.file)}:${esc(ev.lines)}</small>` : '');
   box.style.left = Math.max(170, Math.min(innerWidth - 170, r.left + pt[0])) + 'px';
   box.style.top = Math.max(120, r.top + pt[1]) + 'px';
   box.classList.remove('on'); void box.offsetWidth; box.classList.add('on');
@@ -1583,6 +1625,7 @@ function stopFlow(silent) {
 }
 let anim = 0, playTimer = 0;
 function step(d) {
+  if (!svg) return;
   if (!curFlow) { const f = (V[cur].flows || [])[0]; if (f) startFlow(f); return; }
   clearTimeout(playTimer);
   curStep = Math.max(0, Math.min(curFlow.steps.length - 1, curStep + d));
@@ -1802,17 +1845,21 @@ function download(blob, name) {
 function svgImage(text) {
   return new Promise((ok, fail) => { const i = new Image(); i.onload = () => ok(i); i.onerror = fail; i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(text); });
 }
-function exportSVG() { if (svg) download(new Blob([snapshot().text], { type: 'image/svg+xml' }), fileName('svg')); }
+function exportSVG() { if (svg) download(new Blob([snapshot().text], { type: 'image/svg+xml' }), fileName('svg')); else if (dtype !== 'map') download(new Blob([bakedAlt()], { type: 'image/svg+xml' }), fileName(dtype + '.svg')); }
 async function exportPNG() {
-  if (!svg) return;
-  const s = snapshot(), k = Math.min(2, 8000 / Math.max(s.w, s.h));
+  let s;
+  if (svg) s = snapshot();
+  else if (dtype !== 'map' && document.querySelector('.alt svg')) { const t = bakedAlt(), vb = document.querySelector('.alt svg').getAttribute('viewBox').split(/\s+/).map(Number); s = { text: t, w: vb[2], h: vb[3] }; }
+  else return;
+  const k = Math.min(2, 8000 / Math.max(s.w, s.h));
   const cv = document.createElement('canvas'); cv.width = Math.round(s.w * k); cv.height = Math.round(s.h * k);
   cv.getContext('2d').drawImage(await svgImage(s.text), 0, 0, cv.width, cv.height);
   cv.toBlob(b => download(b, fileName('png')), 'image/png');
 }
 
 /* ---------- navigation & transitions ---------- */
-function render(id) {
+function render(id) { renderBase(id); if (dtype !== 'map' && V[id] && V[id].type === 'map') renderAltStage(V[id]); renderTypeButton(); }
+function renderBase(id) {
   const v = V[id];
   cur = id; svg = null; geom = null; curFlow = null; curStep = -1; playing = false; trace = null;
   const st = $('#stage'); st.innerHTML = '';
@@ -1880,12 +1927,13 @@ function setHash() {
   const enc = encodeURIComponent;
   const h = 'view=' + enc(cur) +
     (curFlow ? (curFlow.route ? '&route=' + enc(curFlow.route.join('~')) : '&flow=' + enc(curFlow.id)) + '&step=' + (curStep + 1) : '') +
-    (trace ? '&focus=' + enc(trace.node) + '&reach=' + trace.reach : '');
+    (trace ? '&focus=' + enc(trace.node) + '&reach=' + trace.reach : '') + (typeof dtype !== 'undefined' && dtype !== 'map' ? '&type=' + dtype : '');
   if (location.hash.slice(1) !== h) history.replaceState(null, '', '#' + h);
 }
 function fromHash() {
   const p = new URLSearchParams(location.hash.slice(1));
-  const id = p.get('view');
+  const id = p.get('view'), ty = p.get('type');
+  if (ty && DTYPES.some(x => x[0] === ty)) dtype = ty;
   render(id && V[id] ? id : M.root);
   const f = p.get('flow');
   if (f && V[cur].flows) {
@@ -2090,7 +2138,7 @@ addEventListener('keydown', e => {
   else if (e.key === 'l' && !e.metaKey && !e.ctrlKey && svg) toggleKey();
   else if (e.key === 't' && !e.metaKey && !e.ctrlKey) toggleTheme();
   else if (e.key === 'q' && !e.metaKey && !e.ctrlKey && curFlow) toggleSeq();
-  else if (e.key === 'b' && !e.metaKey && !e.ctrlKey && svg) buildIn();
+  else if (e.key === 'b' && !e.metaKey && !e.ctrlKey) { if (svg) buildIn(); else if (dtype !== 'map' && cur) render(cur); }
   else if (e.key === 'Escape') { if ($('#tmenu').classList.contains('open') || $('#dmenu').classList.contains('open')) closeDock(); else if ($('#key').classList.contains('open')) toggleKey(false); else if ($('#smenu').classList.contains('open')) closeSettings(); else if ($('#zmenu').classList.contains('open')) closeZoomMenu(); else if (curFlow) stopFlow(); else if (trace) clearTrace(); else if (V[cur].parent) go(V[cur].parent, 'out'); }
 });
 addEventListener('resize', () => { if (side.classList.contains('open')) hideTip(); });
@@ -2235,6 +2283,158 @@ if (TOUR.length) { const b = $('#tourb'); b.hidden = false; b.onclick = () => to
 addEventListener('keydown', e => { if (tourAt >= 0 && e.key === 'Escape') endTour(); });
 
 
+
+/* ---------- diagram types ---------- */
+// One proven model, several diagrams: every type below is drawn from the same boxes, arrows and
+// flows as the map, so it inherits the map's evidence instead of inventing structure.
+const TYPE_ICON = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/><path d="M7 4.5h2.5a2 2 0 0 1 2 2V9"/></svg>';
+const DTYPES = [
+  ['map', 'Architecture map', 'boxes, swimlanes, proven arrows'],
+  ['sequence', 'Sequence', 'a flow as messages over time'],
+  ['swimlane', 'Swimlane', 'a flow, step by step, by group'],
+  ['layers', 'Layer stack', 'groups as layers, top to bottom'],
+  ['matrix', 'Dependency matrix', 'who calls whom, with evidence'],
+  ['tree', 'Tree', 'every level, from system to function'],
+];
+let dtype = 'map', altFlow = null;
+function renderTypeButton() {
+  const b = $('#typeb'), v = cur && V[cur], t = DTYPES.find(x => x[0] === dtype);
+  b.innerHTML = TYPE_ICON + `<span>${dtype === 'map' ? 'Diagram' : esc(t[1])}</span>`;
+  b.classList.toggle('is-alt', dtype !== 'map');
+  $('#typew').style.display = v && v.type === 'map' ? '' : 'none';
+  const hasFlows = v && (v.flows || []).length;
+  $('#ymenu').innerHTML = '<div class="zh">Diagram type</div>' + DTYPES.map(([id, label, sub]) => {
+    const off = (id === 'sequence' || id === 'swimlane') && !hasFlows;
+    return `<button data-y="${id}" class="${dtype === id ? 'on' : ''}" ${off ? 'disabled title="This map has no flows"' : ''}><span>${label}<small>${sub}</small></span></button>`;
+  }).join('');
+  $('#ymenu').querySelectorAll('[data-y]').forEach(x => x.onclick = () => { if (x.disabled) return; setType(x.dataset.y); $('#ymenu').classList.remove('open'); });
+}
+function setType(t) { if (!DTYPES.some(x => x[0] === t)) return; stopFlow(true); dtype = t; altFlow = null; if (cur) render(cur); setHash && setHash(); }
+$('#typeb').onclick = e => { e.stopPropagation(); closeDock('#ymenu'); closeZoomMenu(); $('#ymenu').classList.toggle('open'); };
+addEventListener('keydown', e => {
+  if (e.target === q || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === 'd' && V[cur] && V[cur].type === 'map') { const k = DTYPES.findIndex(x => x[0] === dtype); let n = (k + 1) % DTYPES.length; if (!(V[cur].flows || []).length) while (['sequence', 'swimlane'].includes(DTYPES[n][0])) n = (n + 1) % DTYPES.length; setType(DTYPES[n][0]); }
+});
+function renderAltStage(v) {
+  const st = $('#stage'); st.innerHTML = ''; svg = null; geom = null;
+  $('#zoom').classList.add('off');
+  const flows = v.flows || [];
+  if (['sequence', 'swimlane'].includes(dtype) && !flows.length) { dtype = 'map'; return render(cur); }
+  const f = flows.find(x => x.id === altFlow) || flows[0];
+  const box = document.createElement('div'); box.className = 'alt';
+  box.style.paddingTop = ($('#top').offsetHeight + 18) + 'px'; box.style.paddingBottom = ($('#flowbar').offsetHeight + 30) + 'px';
+  box.innerHTML = ({ sequence: () => altSequence(v, f), swimlane: () => altSwimlane(v, f), layers: () => altLayers(v), matrix: () => altMatrix(v), tree: () => altTree() })[dtype]();
+  st.appendChild(box);
+  box.querySelectorAll('[data-open]').forEach(g => g.addEventListener('click', () => { const id = g.dataset.open; if (V[id]) { if (V[id].type === 'map' && dtype === 'tree') dtype = 'map'; go(id, chain(id).includes(cur) ? 'in' : 'out'); } }));
+  const bar = $('#flowbar'), t = DTYPES.find(x => x[0] === dtype);
+  bar.innerHTML = `<span class="lab">${esc(t[1].toUpperCase())}</span>` +
+    (['sequence', 'swimlane'].includes(dtype) ? flows.map(x => `<button class="pill${x === f ? ' on' : ''}" data-af="${esc(x.id)}">▸ ${esc(x.name)}</button>`).join('') : '') +
+    `<span class="ctl" style="margin-left:6px"><button id="breplay" title="Replay the animation (B)">↻ Replay</button><button id="bmap" title="Back to the map (D cycles types)">◇ Map</button></span><div id="caption"><span class="d">${esc(t[2])} · drawn from the same proven model as the map</span></div>`;
+  bar.querySelectorAll('[data-af]').forEach(x => x.onclick = () => { altFlow = x.dataset.af; render(cur); });
+  $('#breplay').onclick = () => render(cur);
+  $('#bmap').onclick = () => setType('map');
+}
+const nodeOf = (v, id) => (v.nodes || []).find(n => n.id === id) || { id, label: id };
+const gColor = (v, gid) => { const g = (v.groups || []).find(x => x.id === gid); return css((g && g.color) || 'flow'); };
+const T = (x, y, cls, text, extra) => `<text x="${x}" y="${y}" class="${cls}" ${extra || ''}>${esc(text)}</text>`;
+const tip = n => n.summary ? `<title>${esc(n.label + ': ' + n.summary)}</title>` : '';
+function altSequence(v, f) {
+  const { parts, msgs } = flowParts(v, f), CW = 180, PAD = 30, TOP = 74, ROW = 64;
+  const steps = f.steps.filter(s => (v.edges || [])[s.edge]);
+  const W = Math.max(640, PAD * 2 + parts.length * CW), H = TOP + msgs.length * ROW + 40, x = id => PAD + parts.findIndex(p => p.id === id) * CW + CW / 2;
+  let o = `<svg xmlns="${NS}" viewBox="0 0 ${W} ${H}" width="${W}" role="img" aria-label="${esc(f.name)}, sequence diagram">` + T(PAD, 18, 'cap', `sequence · ${f.name}`);
+  parts.forEach((p, i) => { const cx = x(p.id), n = nodeOf(v, p.id), can = n.opens && V[n.opens];
+    o += `<line x1="${cx}" x2="${cx}" y1="${TOP - 18}" y2="${H - 14}" class="ln2" stroke-dasharray="3 5"/>`;
+    o += `<g class="bx an${n.focus ? ' focal' : ''}${can ? ' can' : ''}" ${can ? `data-open="${esc(n.opens)}"` : ''} style="--d:${i * .08}s">${tip(n)}<rect x="${cx - CW / 2 + 10}" y="28" width="${CW - 20}" height="34" rx="9"/>${T(cx, 49, 't1', clip(p.label, 20), 'text-anchor="middle"')}</g>`; });
+  msgs.forEach((m, i) => {
+    const y = TOP + i * ROW + 16, a = x(m.from), b = x(m.to), dir = b >= a ? 1 : -1, tipx = b - dir * 7, d = .35 + i * .45;
+    const ev = ((v.edges || [])[steps[i] && steps[i].edge] || {}).evidence;
+    o += `<g class="an" style="--d:${d}s">${ev ? `<title>${esc(ev.file + ':' + ev.lines + '  ' + (ev.match || ''))}</title>` : ''}`;
+    o += a === b ? `<path d="M${a} ${y} h34 v14 h-34" class="ln3"/>` : `<line x1="${a}" x2="${tipx}" y1="${y}" y2="${y}" class="ln3"/><path d="M${tipx} ${y - 5} L${b} ${y} L${tipx} ${y + 5}" style="fill:var(--flow)"/>`;
+    o += `<text x="${(a + b) / 2}" y="${y - 8}" text-anchor="middle" class="t1" style="font-size:12px"><tspan class="num">${m.k + 1}  </tspan>${esc(clip(m.label, 40))}</text>`;
+    o += T((a + b) / 2, y + 20, 'msg-note', clip(m.note, 70), 'text-anchor="middle"') + '</g>';
+  });
+  return o + '</svg>';
+}
+function altSwimlane(v, f) {
+  const steps = f.steps.map(s => ({ s, e: (v.edges || [])[s.edge] })).filter(x => x.e);
+  const acts = [];
+  if (steps.length) acts.push({ id: steps[0].e.from, note: 'start' });
+  steps.forEach(({ s, e }, k) => acts.push({ id: e.to, note: s.note || e.label || '', k, label: e.label }));
+  const lanes = []; acts.forEach(a => { const g = nodeOf(v, a.id).group || '_'; if (!lanes.includes(g)) lanes.push(g); });
+  const LW = 150, CW = 210, RH = 110, PAD = 20, W = PAD * 2 + LW + acts.length * CW, H = 40 + lanes.length * RH + 20;
+  const gl = gid => ((v.groups || []).find(g => g.id === gid) || { label: gid === '_' ? 'other' : gid });
+  let o = `<svg xmlns="${NS}" viewBox="0 0 ${W} ${H}" width="${W}" role="img" aria-label="${esc(f.name)}, swimlane">` + T(PAD, 18, 'cap', `swimlane · ${f.name}`);
+  lanes.forEach((g, i) => { const y = 34 + i * RH, c = gColor(v, g);
+    o += `<g class="an" style="--d:${i * .06}s"><rect x="${PAD}" y="${y}" width="${W - PAD * 2}" height="${RH - 8}" rx="10" class="lane"/><rect x="${PAD}" y="${y}" width="4" height="${RH - 8}" rx="2" style="fill:${c}"/>${T(PAD + 16, y + 26, 'hd', clip(gl(g).label, 16), `style="fill:${c};font-size:13px"`)}${gl(g).sub ? T(PAD + 16, y + 44, 't2', clip(gl(g).sub, 18)) : ''}</g>`; });
+  const pos = acts.map((a, i) => { const li = lanes.indexOf(nodeOf(v, a.id).group || '_'); return { x: PAD + LW + i * CW + 14, y: 34 + li * RH + 14 }; });
+  acts.forEach((a, i) => { if (!i) return; const p = pos[i - 1], q2 = pos[i], x1 = p.x + CW - 40, y1 = p.y + 30, x2 = q2.x, y2 = q2.y + 30, mx = (x1 + x2) / 2;
+    o += `<g class="an" style="--d:${.4 + i * .4}s"><path d="M${x1} ${y1} C${mx} ${y1} ${mx} ${y2} ${x2 - 6} ${y2}" class="ln3"/><path d="M${x2 - 7} ${y2 - 5} L${x2} ${y2} L${x2 - 7} ${y2 + 5}" style="fill:var(--flow)"/></g>`; });
+  acts.forEach((a, i) => { const n = nodeOf(v, a.id), p = pos[i], can = n.opens && V[n.opens];
+    o += `<g class="bx an${n.focus ? ' focal' : ''}${can ? ' can' : ''}" ${can ? `data-open="${esc(n.opens)}"` : ''} style="--d:${.25 + i * .4}s">${tip(n)}<rect x="${p.x}" y="${p.y}" width="${CW - 40}" height="60" rx="10"/>` +
+      (i ? T(p.x + 12, p.y + 20, 'num', String(a.k + 1)) : T(p.x + 12, p.y + 20, 'num', '▶')) + T(p.x + 30, p.y + 20, 't1', clip(n.label, 18)) + T(p.x + 12, p.y + 42, 't3', clip(i ? a.note : (n.sub || 'start'), 25)) + '</g>'; });
+  return o + '</svg>';
+}
+function altLayers(v) {
+  const groups = [...(v.groups || [])], nodes = v.nodes || [];
+  const minCol = g => Math.min(...nodes.filter(n => n.group === g.id).map(n => n.col ?? 0), 99);
+  groups.sort((a, b) => minCol(a) - minCol(b));
+  const CHW = 190, PAD = 24, LW = 200, per = Math.max(1, ...groups.map(g => nodes.filter(n => n.group === g.id).length));
+  const W = PAD * 2 + LW + Math.min(per, 5) * (CHW + 12), rowsOf = g => Math.ceil(nodes.filter(n => n.group === g.id).length / 5) || 1;
+  let y = 34, o = '';
+  groups.forEach((g, i) => {
+    const ns = nodes.filter(n => n.group === g.id), h = 24 + rowsOf(g) * 64, c = css(g.color || 'flow');
+    const down = (v.edges || []).filter(e => nodeOf(v, e.from).group === g.id && nodeOf(v, e.to).group !== g.id).length;
+    o += `<g class="an" style="--d:${i * .18}s"><rect x="${PAD}" y="${y}" width="${W - PAD * 2}" height="${h}" rx="12" class="lane"/><rect x="${PAD}" y="${y}" width="4" height="${h}" rx="2" style="fill:${c}"/>` +
+      T(PAD + 18, y + 30, 'hd', clip(g.label, 18), `style="fill:${c}"`) + (g.sub ? T(PAD + 18, y + 48, 't2', clip(g.sub, 22)) : '') + (down ? T(PAD + 18, y + h - 12, 't2', `${down} call${down === 1 ? '' : 's'} out`) : '') + '</g>';
+    ns.forEach((n, k) => { const x = PAD + LW + (k % 5) * (CHW + 12), yy = y + 12 + Math.floor(k / 5) * 64, can = n.opens && V[n.opens];
+      o += `<g class="bx an${n.focus ? ' focal' : ''}${can ? ' can' : ''}" ${can ? `data-open="${esc(n.opens)}"` : ''} style="--d:${i * .18 + .1 + k * .05}s">${tip(n)}<rect x="${x}" y="${yy}" width="${CHW}" height="52" rx="9"/>${T(x + 12, yy + 22, 't1', clip(n.label, 22))}${n.sub ? T(x + 12, yy + 40, 't2', clip(n.sub, 26)) : ''}</g>`; });
+    y += h + 14;
+  });
+  return `<svg xmlns="${NS}" viewBox="0 0 ${W} ${y + 10}" width="${W}" role="img" aria-label="${esc(v.title)}, layer stack">` + T(PAD, 18, 'cap', `layer stack · ${v.title}`) + o + '</svg>';
+}
+function altMatrix(v) {
+  const groups = v.groups || [], nodes = [...(v.nodes || [])].sort((a, b) => groups.findIndex(g => g.id === a.group) - groups.findIndex(g => g.id === b.group));
+  const C = 30, LW = 170, TOP = 150, n = nodes.length, W = LW + n * C + 90, H = TOP + n * C + 30;
+  const idx = Object.fromEntries(nodes.map((x, i) => [x.id, i])), cells = {};
+  (v.edges || []).forEach(e => { const k = idx[e.from] + ',' + idx[e.to]; (cells[k] = cells[k] || []).push(e); });
+  let o = `<svg xmlns="${NS}" viewBox="0 0 ${W} ${H}" width="${W}" role="img" aria-label="${esc(v.title)}, dependency matrix">` + T(10, 18, 'cap', `dependency matrix · row calls column`);
+  nodes.forEach((x, i) => {
+    o += T(LW - 10, TOP + i * C + C / 2 + 4, 't1', clip(x.label, 20), `text-anchor="end" style="font-size:12px;fill:${gColor(v, x.group)}"`);
+    o += `<text transform="translate(${LW + i * C + C / 2 + 4},${TOP - 10}) rotate(-55)" class="t1" style="font-size:12px;fill:${gColor(v, x.group)}">${esc(clip(x.label, 18))}</text>`;
+    const out = (v.edges || []).filter(e => e.from === x.id).length;
+    o += T(LW + n * C + 14, TOP + i * C + C / 2 + 4, 't2', out ? `${out} out` : '');
+  });
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+    const es = cells[i + ',' + j], d = (.15 + (i + j) * .02).toFixed(2);
+    if (!es) { o += `<rect x="${LW + j * C}" y="${TOP + i * C}" width="${C}" height="${C}" class="cell" style="fill:${i === j ? 'var(--track)' : 'var(--deep)'}"/>`; continue; }
+    const t = es.map(e => `${nodes[i].label} → ${nodes[j].label}: ${e.label || e.kind || ''}${e.evidence ? `\n  ${e.evidence.file}:${e.evidence.lines}  ${e.evidence.match || ''}` : ''}`).join('\n');
+    o += `<g class="an" style="--d:${d}s"><title>${esc(t)}</title><rect x="${LW + j * C}" y="${TOP + i * C}" width="${C}" height="${C}" class="cell on" style="fill:${edgeColor(es[0].kind)};fill-opacity:${es.some(e => e.evidence) ? .9 : .4}"/>${es.length > 1 ? T(LW + j * C + C / 2, TOP + i * C + C / 2 + 4, 't2', es.length, 'text-anchor="middle" style="fill:var(--bg)"') : ''}</g>`;
+  }
+  return o + '</svg>';
+}
+function altTree() {
+  const rows = [], seen = new Set();
+  const walk = (id, depth) => {
+    if (!V[id] || seen.has(id)) return; seen.add(id);
+    const w = V[id]; rows.push({ id, depth, label: w.title, sub: w.type === 'detail' ? (w.file || '') + (w.lines ? ':' + w.lines : '') : `L${w.level} · ${(w.nodes || []).length} boxes`, level: w.level });
+    const kids = [];
+    (w.nodes || []).forEach(n => { if (n.opens) kids.push(n.opens); (n.members || []).forEach(m => m.opens && kids.push(m.opens)); });
+    Object.keys(V).forEach(k => { if (V[k].parent === id) kids.push(k); });
+    [...new Set(kids)].forEach(k => walk(k, depth + 1));
+  };
+  walk(M.root, 0);
+  const RH = 46, IND = 46, PAD = 24, W = 760, H = 40 + rows.length * RH;
+  let o = `<svg xmlns="${NS}" viewBox="0 0 ${W} ${H}" width="${W}" role="img" aria-label="Every level of ${esc(M.repo.name)} as a tree">` + T(PAD, 18, 'cap', `tree · system → function`);
+  rows.forEach((r, i) => {
+    const x = PAD + r.depth * IND, y = 34 + i * RH, parent = rows.slice(0, i).reverse().find(p => p.depth === r.depth - 1);
+    if (parent) { const py = 34 + rows.indexOf(parent) * RH + 34, px = PAD + parent.depth * IND + 16; o += `<path class="ln2 an" style="--d:${i * .07}s" d="M${px} ${py} V${y + 17} H${x}"/>`; }
+    o += `<g class="bx can an${r.id === cur ? ' focal' : ''}" data-open="${esc(r.id)}" style="--d:${i * .07}s"><rect x="${x}" y="${y}" width="${Math.min(380, W - x - PAD)}" height="34" rx="8"/>` +
+      T(x + 12, y + 22, 'num', r.level === 4 ? 'ƒ' : 'L' + r.level) + T(x + 40, y + 22, 't1', clip(r.label, 30)) + T(x + Math.min(380, W - x - PAD) + 10, y + 22, 't2', clip(r.sub, 34)) + '</g>';
+  });
+  return o + '</svg>';
+}
+
 /* ---------- build-in animation (tutorial style) ---------- */
 // The map assembles itself: groups, then boxes column by column, then each arrow draws from its
 // source once both ends are on screen, then its label. B replays it; it runs on first load and in
@@ -2373,9 +2573,22 @@ function figmaSVG() {
   c.insertBefore(t, c.firstChild); c.insertBefore(bg, c.firstChild);
   return new XMLSerializer().serializeToString(c);
 }
+// The other diagram types are plain SVG; bake their computed styles in so exports look the same anywhere.
+function bakedAlt() {
+  const src = document.querySelector('.alt svg'); if (!src) return '';
+  const c = src.cloneNode(true), a = [...src.querySelectorAll('*')], b = [...c.querySelectorAll('*')];
+  a.forEach((o, i) => { const d = b[i], cs = getComputedStyle(o);
+    if (o.tagName === 'title') return;
+    if (/^(g|path|rect|circle|line|text|tspan)$/.test(o.tagName)) FIGMA_PROPS.forEach(p => { const v = cs.getPropertyValue(p); if (v && v !== 'normal' && !(p === 'stroke-dasharray' && v === 'none')) d.setAttribute(p, v.replace(/"/g, "'")); });
+    d.removeAttribute('class'); d.removeAttribute('style'); d.removeAttribute('data-open'); });
+  const [x, y, w, h] = (src.getAttribute('viewBox') || '0 0 800 600').split(/\s+/).map(Number);
+  const bg = document.createElementNS(NS, 'rect'); [['x', x], ['y', y], ['width', w], ['height', h], ['fill', css('bg')]].forEach(([k, v]) => bg.setAttribute(k, v));
+  c.insertBefore(bg, c.firstChild); c.setAttribute('xmlns', NS); c.setAttribute('width', w); c.setAttribute('height', h);
+  return new XMLSerializer().serializeToString(c);
+}
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 3200); }
 function copyForFigma() {
-  const text = figmaSVG(); if (!text) return;
+  const text = svg ? figmaSVG() : bakedAlt(); if (!text) return;
   const fallback = () => download(new Blob([text], { type: 'image/svg+xml' }), fileName('figma.svg').replace('.figma.svg', '-figma.svg'));
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => toast('Copied. In Figma, press ⌘V / Ctrl+V: every box, line and label arrives as an editable layer.'), fallback);
   else fallback();

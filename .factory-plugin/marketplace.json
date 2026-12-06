@@ -1,0 +1,17 @@
+{
+  "name": "archproof",
+  "owner": {
+    "name": "NebulaTris"
+  },
+  "plugins": [
+    {
+      "name": "archproof",
+      "source": "./",
+      "description": "Maps any repo into an interactive, code-proven architecture map with animated flows."
+    }
+  ],
+  "description": "Archproof: interactive architecture maps of any repo, every connection proven by code.",
+  "metadata": {
+    "description": "Archproof: interactive architecture maps of any repo, every connection proven by code."
+  }
+}

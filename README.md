@@ -4,75 +4,136 @@
 
 **Architecture diagrams that can't lie.**
 
-An agent skill that turns any repository into one interactive architecture map: from the whole system down to a single function, with every connection proven by real code.
+Point your coding agent at any repo. Archproof maps it into one interactive page, from the whole system down to a single function, then **animates how it works**: each flow plays hop by hop with a plain-English explanation and the exact line of code that makes each step true.
 
-Works in **Claude** · **Claude Code** · **Codex** · **Cursor** · **Pi** · **OpenCode** · **Hermes**, with frontier or open-weight models
+<img src="docs/demo.gif" alt="Archproof on notebox, a small demo app: the map building itself, hovering a connection to see the code that proves it, playing a flow as a sequence diagram, drilling down to a function, and the export menu" width="100%">
 
-<img src="docs/demo.gif" alt="Archproof on notebox, a small demo app: the map building itself, the guided tour, hovering a connection to see the code that proves it, playing a flow as a sequence diagram, drilling down to a function and opening the download menu" width="100%">
+Works in **Claude Code · Codex · Cursor · GitHub Copilot · Pi · Kiro · Qoder · OpenCode · Hermes · Windsurf · Gemini CLI · Factory Droid** and any agent that reads `SKILL.md`, with frontier or open-weight models.
 
-The demo maps [notebox](examples/notebox), a tiny note app written for this repo: 10 files, 4 levels, every connection proven
-
-[What you get](#what-you-get) · [Install](#install) · [Use it](#use-it) · [Open-weight models](#open-weight-models) · [Reading the map](#reading-the-map) · [Check an existing diagram](#check-an-existing-diagram-drift) · [Download and convert](#download-and-convert) · [How it stays accurate](#how-it-stays-accurate) · [How it works](#how-it-works)
+[Quick start](#quick-start) · [What makes it different](#what-makes-it-different) · [Diagram types](#six-diagram-types-one-proven-model) · [Your brand](#make-it-look-like-your-brand) · [Import](#start-from-a-diagram-you-already-have) · [Export](#download-and-convert) · [Install per agent](#install-per-agent) · [Open-weight models](#open-weight-models)
 
 </div>
 
 ---
 
-## What you get
+## Quick start
 
-Ask your agent to *"map this repo"*. A few minutes later you have **one HTML file** in the repo root (`<repo>.archproof.html`) that opens in any browser, offline, with nothing to install.
+**1. Install** (one command, finds every agent on your machine):
 
-| | |
-|---|---|
-| **Four levels** | System → components → classes → one function. Click a box marked ⊕ (or Tab to it and press Enter) to drill in; `Esc` goes back up. |
-| **Proven connections** | Every line between two parts of the code carries the exact line that makes it true. Hover it to see the code and jump to it. |
-| **Playable flows** | "A request comes in", "train a model": press play and watch it move hop by hop. A note floats over each hop, and the rest of the map stays readable. |
-| **Guided tour, or a tutorial that plays itself** | A 4–8 stop walk for a first-time reader. Press **▶ Autoplay** (or open the file with `#tutorial`) and it runs like a short tutorial: each map builds itself box by box, arrows draw from their source, flows play, then it moves on. `B` replays the build on any map. |
-| **Flows as sequence diagrams** | Any playing flow opens as a sequence diagram beside the map (`Q`), in step with the animation; click a message to jump to it. Export it as SVG or Mermaid. |
-| **Focus** | One or two boxes per map carry the accent colour: the parts that matter most. Everything else stays quiet. |
-| **Why it matters** | Each main part says what it does *and* what breaks without it, so engineers and non-engineers can read the same map. AI parts get an **AI** badge. |
-| **Trace and route** | Shift-click a box to light up everything it reaches, upstream or downstream; shift-click a second box to find the path between them. |
-| **Six themes, or yours** | Midnight, Daylight, Blueprint, Paper, High contrast and **Editorial** (light, one coral accent, no glow: for docs and print). Or give it your brand colours and font. `T` cycles. |
-| **Download and convert** | PNG, SVG, **Excalidraw**, **Mermaid**, **Figma** (copy, paste, editable layers), sequence diagrams, the model as JSON, or the page itself. |
-| **Drift check** | Point it at your team's existing Mermaid, Excalidraw or draw.io diagram: it tells you which boxes and arrows the code still backs up. |
-| **Accessible** | Screen readers get each map's title and a description; every box is reachable by keyboard. |
-| **Code links** | Every box links to its file and lines on GitHub, GitLab or Bitbucket, or opens it in VS Code, Cursor, IntelliJ or Zed. |
+```bash
+npx skills add NebulaTris/archproof
+```
 
-Nothing leaves your machine: the scripts make no network calls, and the chart is a single self-contained file.
+**2. Ask** your agent, in the repo you want mapped:
+
+```text
+map this repo
+```
+
+**3. Open** the page it writes, `<repo>.archproof.html`, in any browser. Press **▶ Take the tour → Autoplay**, or open it with `#tutorial` at the end of the address, and watch it explain itself.
+
+That's it. No server, no account, nothing leaves your machine. You need `python3` and `git`; a Chrome-family browser lets it check its own layout.
+
+> Prefer a plugin? `/plugin marketplace add NebulaTris/archproof` in Claude Code, `codex plugin marketplace add NebulaTris/archproof` in Codex, `pi install https://github.com/NebulaTris/archproof` in Pi. [Every agent →](#install-per-agent)
 
 ---
 
-## Install
+## What makes it different
 
-The skill is the `archproof/` folder (`SKILL.md`, `scripts/`, `assets/`, `references/`). It follows the open [Agent Skills](https://agentskills.io) format, so every agent below reads the same folder; only the location differs. You need `python3` and `git`; a Chromium-family browser (Chrome, Chromium, Edge, Brave) enables the automatic layout check.
+| | |
+|---|---|
+| **It animates how the code works** | Flows like *save a note* or *a request comes in* play hop by hop. Each step floats a card on the map: what happens, how, and the line of code that proves it (`server.py:28 · note = store.save(...)`). The same flow runs as a sequence diagram beside it (`Q`). |
+| **A tutorial that plays itself** | The tour can autoplay: each map **builds itself** (groups, then boxes column by column, then every arrow drawn from its source), its flow plays, and it moves on to the next level. Great for onboarding, demos and screen recordings. `B` replays any build. |
+| **Every arrow is proven** | Each connection carries the exact file, line and code that makes it true, checked against the code at a pinned commit. Hover any arrow to see it. If the code doesn't prove it, it isn't drawn. |
+| **System → function** | Four levels: system, components, classes, one function (with its steps in plain words). Click ⊕ to drill in, `Esc` to go back. |
+| **Checks old diagrams** | Point it at your team's Mermaid, Excalidraw, draw.io or PlantUML diagram: it lists boxes that no longer exist, arrows that are wrong or backwards, and connections the diagram misses. |
+| **One self-contained file** | Opens offline, sends as an attachment, works in any browser, readable by keyboard and screen reader. |
 
-### One command, every agent
+Also: focus boxes, *why it matters* on every part, trace and route (shift-click), search (`/`), code links to GitHub/GitLab/Bitbucket or straight into VS Code, Cursor, IntelliJ or Zed.
 
-```bash
-git clone https://github.com/<you>/archproof /tmp/archproof
-/tmp/archproof/archproof/install.sh            # every agent found on this machine
-/tmp/archproof/archproof/install.sh codex pi   # or name them: claude codex pi opencode hermes cursor agents
-/tmp/archproof/archproof/install.sh --project  # or into the current repo, for your whole team
+---
+
+## Six diagram types, one proven model
+
+Press **D** (or the **Diagram** button) to see the same architecture another way. Every type is drawn from the same evidence-checked boxes, arrows and flows, so none of them can drift from the code.
+
+| Type | Shows | Best for |
+|---|---|---|
+| **Architecture map** | boxes in swimlanes, proven arrows, drill-down | the big picture |
+| **Sequence** | a flow as messages over time, with a note per step | how a request or job moves |
+| **Swimlane** | a flow step by step, laid out by team or layer | handoffs between parts |
+| **Layer stack** | groups as layers, top to bottom, with calls out | explaining layering to non-engineers |
+| **Dependency matrix** | who calls whom; hover a cell for the proof | spotting coupling and hubs |
+| **Tree** | every level from system to single function | finding your way around |
+
+Each one animates in, exports to PNG, SVG and Figma, and sequence and swimlane also export as Mermaid.
+
+---
+
+## Make it look like your brand
+
+Bring your `DESIGN.md`, CSS tokens, a JSON token file or a Tailwind config and the map takes your colours and fonts:
+
+```text
+map this repo in our brand, using docs/DESIGN.md
 ```
 
-Then check the setup: `python3 ~/.agents/skills/archproof/scripts/doctor.py`.
+Under the hood that's `scripts/brand.py`. It finds your background, text, accent, surface, muted and border colours plus your body, heading and code fonts, checks contrast (WCAG AA), and makes them the map's default theme. Save it once (`--save acme`) and reuse it on every repo (`--use acme`). Six built-in themes are there too: Midnight, Daylight, Blueprint, Paper, High contrast and Editorial (`T` cycles).
 
-### Or copy the folder yourself
+---
 
-| Agent | For you (every project) | For one repo | How to invoke |
-|---|---|---|---|
-| **Claude** (desktop/web) | Settings → Capabilities → Skills → **Upload skill** (zip the folder) | — | Ask for an architecture map |
-| **Claude Code** | `~/.claude/skills/archproof` | `.claude/skills/archproof` | `/archproof` or ask |
-| **Codex** (CLI, IDE, app) | `~/.codex/skills/archproof` | `.agents/skills/archproof` | `$archproof`, `/skills`, or ask |
-| **Cursor** | `~/.agents/skills/archproof` (also reads `~/.claude/skills`, `~/.codex/skills`) | `.cursor/skills/archproof` | `/archproof` or ask |
-| **Pi** | `~/.pi/agent/skills/archproof` or `~/.agents/skills/archproof` | `.pi/skills/archproof` or `.agents/skills/archproof` | `/skill:archproof` or ask |
-| **OpenCode** | `~/.config/opencode/skills/archproof` (also reads `~/.claude/skills`, `~/.agents/skills`) | `.opencode/skills/archproof` | ask; it loads via the skill tool |
-| **Hermes** | `~/.hermes/skills/archproof` | — | `/skills`, or ask |
-| **Anything else** reading `SKILL.md` | its skills folder | | |
+## Start from a diagram you already have
 
-Restart the agent after installing. The skill finds its scripts relative to its own `SKILL.md`, so it works from any of these locations.
+Already have an architecture diagram? Import it, and keep your team's boxes and names:
 
-> **Tested:** the folder validates with the Agent Skills reference validator (`agentskills validate`), and the real agents discover it: `hermes skills list`, `opencode debug skill`, and both Pi and the Codex CLI list it in the skills they send to the model.
+```text
+import docs/architecture.drawio into the map and check it against the code
+```
+
+`scripts/import_diagram.py` reads **draw.io** (`.drawio`, `.xml`, `.drawio.svg`, `.drawio.png`), **Mermaid** (`.mmd` or Markdown), **Excalidraw** and **PlantUML** (`.puml`). It adds a view drawn in your diagram's words. Arrows the code proves stay, with evidence. Backwards arrows are turned round. Arrows the code doesn't prove are left out and listed. Connections you missed are added. The same readers power the drift check.
+
+---
+
+## Download and convert
+
+From the **Download** button:
+
+| Format | What you get |
+|---|---|
+| **PNG** / **SVG** | The current view as an image, exactly as it looks (any diagram type, any theme). |
+| **Figma** | Copies the current view with every colour, stroke and font baked in. Press ⌘V / Ctrl+V in Figma and each box, line and label arrives as an editable layer. If the clipboard is blocked, it downloads a `-figma.svg` instead. |
+| **Excalidraw** | An editable `.excalidraw` file: boxes, swimlanes and bound arrows at the chart's positions, with code links. |
+| **Mermaid** | The current map as a flowchart (or the current flow as a `sequenceDiagram`). |
+| **Mermaid, every level** / **Flows as sequence diagrams** | One Markdown file per kind, ready for GitHub, Notion or Confluence. |
+| **Model (JSON)** / **This page** | The whole model, or the interactive HTML to send to someone. |
+
+From the command line: `export.py <model> --mermaid out.md`, `--excalidraw out.excalidraw`, `--sequence flows.md`.
+
+---
+
+## Install per agent
+
+`npx skills add NebulaTris/archproof` covers almost everything. Here is each agent's own way, all tested on the repo except where marked:
+
+| Agent | Install | Then |
+|---|---|---|
+| **Any Agent Skills host** (Cursor, Copilot, Gemini CLI, Windsurf, Amp, Cline, Droid, Kiro, Qoder…) | `npx skills add NebulaTris/archproof` | ask *"map this repo"* |
+| **Claude Code** | `/plugin marketplace add NebulaTris/archproof` then `/plugin install archproof@archproof` | `/archproof` or ask |
+| **Codex** | `codex plugin marketplace add NebulaTris/archproof` then `codex plugin add archproof@archproof` | `$archproof` or ask |
+| **Pi** | `pi install https://github.com/NebulaTris/archproof`, then `/reload` | `/skill:archproof` or ask |
+| **GitHub Copilot** | `npx skills add NebulaTris/archproof -a github-copilot` (or copy to `~/.copilot/skills/archproof`) | ask |
+| **Cursor** | `npx skills add NebulaTris/archproof -a cursor` (or `~/.cursor/skills/archproof`) | `/archproof` or ask |
+| **Kiro** | `npx skills add NebulaTris/archproof -a kiro-cli`, or import `https://github.com/NebulaTris/archproof/tree/main/skills/archproof` in Kiro | ask |
+| **Qoder** | `npx skills add NebulaTris/archproof -a qoder` (a `.qoder-plugin` manifest is included, untested) | ask |
+| **OpenCode** | `npx skills add NebulaTris/archproof -a opencode` (or `~/.config/opencode/skills/archproof`) | ask |
+| **Hermes** | `npx skills add NebulaTris/archproof -a hermes-agent` (or `~/.hermes/skills/archproof`) | `/skills` or ask |
+| **Claude** (desktop/web) | Settings → Capabilities → Skills → Upload skill (zip `skills/archproof`) | ask |
+| **From a clone** | `git clone https://github.com/NebulaTris/archproof && ./archproof/install.sh` (every agent found), `install.sh codex pi` (just those), `install.sh --project` (into the current repo for your team) | |
+
+Check the setup any time: `python3 <skills folder>/archproof/scripts/doctor.py`.
+
+> **Tested:** the skill passes `agentskills validate`. `claude plugin validate` passes, and the Claude Code and Codex marketplaces install it end to end. `pi install` loads it into Pi's skill list. `npx skills add` installs it for Cursor, Copilot, Droid, Gemini CLI, Kiro, Qoder and Windsurf. Hermes and OpenCode list it. The Qoder and Factory plugin manifests and Copilot's plugin marketplace are included but untested.
+> **While the repo is private**, remote installs need your GitHub access (git credentials or `gh auth login`).
 
 ---
 
@@ -80,24 +141,20 @@ Restart the agent after installing. The skill finds its scripts relative to its 
 
 Ask in plain words:
 
-- *"Map this repo."*
-- *"Make an architecture map of the `services/billing` folder."*
-- *"I'm new here. Give me a clickable overview of how this codebase fits together."*
-- *"Update the architecture map; I've merged a few PRs since."* (it updates from the git diff instead of starting over)
-- *"Is our architecture diagram in `docs/arch.mmd` still true?"*
-- *"Map this repo in our brand colours, and give me Mermaid and Excalidraw versions too."*
+- *"Map this repo."* · *"Map the `services/billing` folder."*
+- *"I'm new here. Give me a tutorial of how this codebase fits together."*
+- *"Update the architecture map; I've merged a few PRs since."* (it updates from the git diff)
+- *"Is our diagram in `docs/arch.mmd` still true?"* · *"Import `docs/system.puml` and check it."*
+- *"Map this repo in our brand from `DESIGN.md`, and give me Mermaid and Excalidraw versions too."*
 
 What the agent does:
 
-1. **Scaffolds** the map straight from the code: modules, every import between them with the line that proves it, the libraries used, classes and functions with exact line ranges (Python, JavaScript/TypeScript, Go; other languages are mapped by hand).
-2. **Reads and writes**: replaces every placeholder with what the code does and why it matters, regroups boxes, adds the stores, services and actors the code talks to, writes flows, a tour and function pages.
-3. **Validates** everything against the code at the current commit and fixes what it flags.
-4. **Checks coverage**, so no big part of the code is left out.
-5. **Checks its own claims** against the code, with a separate sub-agent where the tool has one.
-6. **Untangles, builds and measures** the layout in a headless browser.
-7. Tells you where the file is and anything it couldn't confirm.
+1. **Scaffolds** the map straight from the code: modules, every import with the line that proves it, libraries, classes and functions with exact line ranges (Python, JavaScript/TypeScript and Go; other languages are mapped by hand).
+2. **Reads and writes**: replaces placeholders with what each part does and why it matters, writes animated flows with an explanation per step, a tour and function pages.
+3. **Validates** everything against the code at the current commit, checks coverage, and checks its own claims (with a separate sub-agent where the tool has one).
+4. **Untangles, builds and measures** the layout in a headless browser, then tells you where the file is and anything it couldn't confirm.
 
-The chart lands in the repo root as `<repo>.archproof.html`. The model is kept in `~/.archproof/maps/<repo>.json`, so the next run is an update. Nothing else in your repo is touched.
+The page lands in the repo root as `<repo>.archproof.html`. The model is kept in `~/.archproof/maps/<repo>.json`, so the next run is an update. Nothing else in your repo is touched.
 
 ---
 
@@ -111,7 +168,7 @@ It's built so smaller models succeed:
 - **Every check prints its own fix.** Each problem comes with a `fix:` line the model can act on directly.
 - **A compact path** in `SKILL.md` for small contexts: one view at a time, validate after each, never rewrite the whole model.
 - **Sub-agents are optional.** The claim check uses one where the host has it and runs inline otherwise.
-- **Short instructions:** `SKILL.md` is about 1,300 words, well under the ~5,000-token budget hosts like Hermes recommend.
+- **Short instructions:** `SKILL.md` is about 1,500 words, well under the ~5,000-token budget hosts like Hermes recommend.
 
 Example: Pi with a local Ollama model
 
@@ -136,22 +193,16 @@ For good maps, use a model that can reliably edit JSON and follow multi-step ins
 | See what a box is | Hover it (or Tab to it). The side panel shows what it does, why it matters, its code path, members and connections. |
 | See why a line exists | Hover the line: the panel shows the code that proves it, with a link. |
 | Drill in / back out | Click a box with ⊕ or press Enter on it / press `Esc` or use the breadcrumbs. |
-| Take the tour | **Take the tour**, top right. |
-| Play a flow | Pick one in the bottom bar. `←` `→` step, `space` plays. |
+| Take the tour | **Take the tour**, top right; **▶ Autoplay** in the card plays it as a tutorial. |
+| Change diagram type | **Diagram** button, bottom right, or `D`. |
+| Play a flow | Pick one in the bottom bar. `←` `→` step, `space` plays, `Q` shows it as a sequence diagram. |
+| Replay the build | `B`. |
 | Trace / route | Shift-click a box; shift-click another to find the path between them. |
 | Find something | `/`, then type. |
 | Change theme | Palette button, bottom right, or `T`. |
 | Download or convert | Download button, bottom right. |
 | Pan and zoom | Drag or scroll; `⌘`/`Ctrl` + scroll or pinch to zoom; `⇧1` fits, `⇧0` is 100%. |
 | Share a view | The URL keeps the view, flow step and trace. |
-
-**Your brand.** Add your colours and font to the model and they become the default theme:
-
-```json
-"brand": { "name": "Acme", "paper": "#ffffff", "ink": "#111827", "accent": "#e4572e", "font": "Inter" }
-```
-
-Ask the agent to take them from your site or CSS.
 
 ---
 
@@ -160,44 +211,21 @@ Ask the agent to take them from your site or CSS.
 Most architecture diagrams are drawn once and slowly stop being true. Archproof can tell you how far yours has drifted:
 
 ```bash
-python3 archproof/scripts/drift.py ~/.archproof/maps/myrepo.json docs/architecture.mmd
+python3 skills/archproof/scripts/drift.py ~/.archproof/maps/myrepo.json docs/architecture.mmd
 ```
 
 ```
-mermaid diagram: 7/8 boxes match the code map, 4/8 arrows are proven by code
-  ? box not in the code map: 'S3 bucket' (stale, renamed, or not code?)
-  ✗ model.py → train.py: drawn the wrong way round: the code goes train.py → model.py
-  ✗ sample.py → Weights & Biases: no such connection in the code map
-  + missing from the diagram: train.py → train.bin / val.bin (proven in code)
+mermaid diagram: 7/7 boxes match the code map, 3/5 arrows are proven by code
+  ✗ search.py → server.py: drawn the wrong way round: the code goes server.py → search.py
+  ✗ app.js → store.py: no such connection in the code map
+  + missing from the diagram: web/app.js → server.py (proven in code)
+  + missing from the diagram: sync.py → store.py (proven in code)
 ```
 
-It reads Mermaid (`.mmd`, or Markdown with mermaid blocks), Excalidraw (`.excalidraw`) and draw.io (`.drawio`, compressed or not). Exit code 1 when there's drift, so it can run in CI.
+That's real output on `examples/notebox/docs/architecture.mmd`. It reads Mermaid (`.mmd`, or Markdown with mermaid blocks), Excalidraw (`.excalidraw`), draw.io (`.drawio`, `.xml`, `.drawio.svg`, `.drawio.png`) and PlantUML (`.puml`). Exit code 1 when there's drift, so it can run in CI. To redraw the diagram as a proven map instead, use `import_diagram.py` ([above](#start-from-a-diagram-you-already-have)).
 
 ---
 
-## Download and convert
-
-From the **Download** button in the chart:
-
-| Format | What you get |
-|---|---|
-| **PNG** / **SVG** | The current map as an image, exactly as it looks now (try the Editorial theme for docs). |
-| **Excalidraw** | The current map as an editable `.excalidraw` file: boxes, swimlanes and bound arrows at the chart's positions, with code links. |
-| **Mermaid** | The current map as a `.mmd` flowchart, swimlanes as subgraphs. |
-| **Figma** | Copies the current map as clean SVG with every colour, stroke and font baked in. Press ⌘V / Ctrl+V in Figma and each box, line and label arrives as an editable layer. Where the clipboard is blocked, it downloads `-figma.svg` instead (drag it into Figma). |
-| **Mermaid, every level** | One Markdown file with a diagram per level, ready for GitHub, Notion or Confluence. |
-| **Flows as sequence diagrams** | One Markdown file with a Mermaid `sequenceDiagram` per flow. A playing flow's panel also exports its own SVG or `.mmd`. |
-| **Model (JSON)** | The whole architecture model. |
-| **This interactive page** | The HTML file itself, to send to someone. |
-
-Where downloads are blocked (some hosted viewers), the chart opens a preview to save from instead. From the command line:
-
-```bash
-python3 archproof/scripts/export.py ~/.archproof/maps/myrepo.json --mermaid architecture.md
-python3 archproof/scripts/export.py ~/.archproof/maps/myrepo.json --excalidraw system.excalidraw [--view comp]
-```
-
----
 
 ## How it stays accurate
 
@@ -220,7 +248,7 @@ repo ──scaffold.py──▶ model.json ◀── the agent writes what each 
                           │
      optimize_layout.py ──▶ build.py ──▶ <repo>.archproof.html ──▶ check_layout.py
                           │
-            export.py (Mermaid, Excalidraw) · drift.py (check an existing diagram)
+  export.py (Mermaid, Excalidraw, sequence) · drift.py / import_diagram.py (existing diagrams) · brand.py
 ```
 
 Scripts write the structure, the agent writes the meaning, a fixed renderer (`assets/template.html`, inline SVG and vanilla JS, no dependencies) draws it. Every fact sits in plain JSON next to a file, line range or evidence string that a script can verify.
@@ -235,11 +263,13 @@ Scripts write the structure, the agent writes the meaning, a fixed renderer (`as
 | `optimize_layout.py` | Untangles crowded maps, keeping each group in place. |
 | `build.py` | Validates, then embeds the model into the renderer. Never replaces a good chart with a broken one. |
 | `check_layout.py` | Measures every map in a headless browser for lines through boxes, overlaps and crossings. |
-| `export.py` | Mermaid and Excalidraw. |
-| `drift.py` | Checks a Mermaid, Excalidraw or draw.io diagram against the code. |
+| `export.py` | Mermaid (every level), Excalidraw, and every flow as a Mermaid sequence diagram. |
+| `drift.py` | Checks a Mermaid, Excalidraw, draw.io or PlantUML diagram against the code. |
+| `import_diagram.py` | Turns such a diagram into a map view in its own words, keeping only proven arrows. |
+| `brand.py` | Reads a DESIGN.md, CSS, JSON tokens or Tailwind config into a brand theme, with a contrast check. |
 | `doctor.py` | Checks python, git, the browser and where the skill is installed. |
 
-The model format is in [`archproof/references/schema.md`](archproof/references/schema.md); the mapping method in [`archproof/references/mapping-guide.md`](archproof/references/mapping-guide.md).
+The model format is in [`skills/archproof/references/schema.md`](skills/archproof/references/schema.md); the mapping method in [`skills/archproof/references/mapping-guide.md`](skills/archproof/references/mapping-guide.md).
 
 ---
 
@@ -252,5 +282,7 @@ The model format is in [`archproof/references/schema.md`](archproof/references/s
 **How big a repo can it map?** Any size: large repos are split into one drill-down per module. Each map stays around 22 boxes or fewer so it reads at a glance.
 
 **What languages?** The scaffold reads Python, JavaScript/TypeScript and Go. Any other language works too; the agent builds the structure by hand, and validation, coverage and everything else work the same.
+
+**Why not 45 diagram types like diagram-design?** Those are drawn from a prompt, so they can show anything, including things that aren't true. Archproof's six types are all derived from the same evidence-checked model, so each one stays honest. More types will come the same way.
 
 **No browser on the machine?** The map still builds; only the automatic layout check and untangling are skipped, and the agent says so.

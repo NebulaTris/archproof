@@ -396,6 +396,12 @@ def main():
     if b is not None:
         if not isinstance(b, dict) or not all(isinstance(b.get(k), str) and re.match(r"^#[0-9a-fA-F]{6}$", b.get(k, "")) for k in ("paper", "ink", "accent")):
             E("brand-format", "brand", "brand needs paper, ink and accent as #rrggbb", "e.g. {\"name\": \"Acme\", \"paper\": \"#ffffff\", \"ink\": \"#111827\", \"accent\": \"#e4572e\", \"font\": \"Inter\"}")
+        elif isinstance(b, dict):
+            for k in ("surface", "muted", "line"):
+                if k in b and not re.match(r"^#[0-9a-fA-F]{6}$", str(b[k])):
+                    W("brand-format", f"brand/{k}", f"{k} {b[k]!r} is not #rrggbb, so it is ignored", "use a #rrggbb colour or drop it")
+            if "fontUrl" in b and not re.match(r"^https://fonts\.(googleapis\.com|bunny\.net)/", str(b["fontUrl"])):
+                W("brand-format", "brand/fontUrl", "fontUrl is only loaded from fonts.googleapis.com or fonts.bunny.net", "use one of those, or drop it and rely on installed fonts")
     for k, t in enumerate(m.get("tour", [])):
         where = f"tour/{k}"
         if not need(t, ["view", "title", "text"], where):

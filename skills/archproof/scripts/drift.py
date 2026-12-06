@@ -3,7 +3,8 @@
 Usage: python3 drift.py <model.json> <diagram> [--json]
 
 <diagram> is a Mermaid flowchart (.mmd, .md with ```mermaid blocks), an Excalidraw file
-(.excalidraw) or a draw.io file (.drawio / .xml, compressed or not). Boxes are matched to the
+(.excalidraw), a draw.io file (.drawio / .xml, compressed or not, or a .drawio.svg / .drawio.png
+with the diagram embedded) or PlantUML (.puml / .plantuml, component, deployment or class style). Boxes are matched to the
 model's boxes by label, id or file name; arrows to the model's evidence-backed edges.
 
 Reports:
@@ -128,9 +129,76 @@ def read_drawio(text):
     return boxes, arrows
 
 
+PUML_DECL = re.compile(r'^\s*(?:component|node|database|actor|participant|rectangle|class|interface|queue|cloud|frame|storage|artifact|boundary|control|entity|collections|usecase|file|folder|agent|card|hexagon|person|system|container|component_ext|container_db)\s+(?:"([^"]+)"|\[([^\]]+)\]|([\w.$:/-]+))(?:\s+as\s+([\w.$-]+))?', re.I)
+PUML_ARROW = re.compile(r'^\s*(\[[^\]]+\]|"[^"]+"|[\w.$:/-]+)\s*(<?[-.=]+(?:\[[^\]]*\]|left|right|up|down)?[-.=]*>?)\s*(\[[^\]]+\]|"[^"]+"|[\w.$:/-]+)\s*(?::\s*(.*))?$')
+
+
+def read_plantuml(text):
+    boxes, arrows, alias = {}, [], {}
+    for line in text.splitlines():
+        line = line.split("'", 1)[0] if not line.strip().startswith("'") else ""
+        if not line.strip() or line.strip().startswith(("@", "skinparam", "!", "title", "note", "end", "}", "left to right", "top to bottom")):
+            continue
+        bd = re.match(r'^\s*\[([^\]]+)\](?:\s+as\s+([\w.$-]+))?\s*$', line)
+        if bd:
+            boxes[bd.group(2) or bd.group(1)] = bd.group(1)
+            alias[bd.group(1)] = bd.group(2) or bd.group(1)
+            continue
+        d = PUML_DECL.match(line)
+        if d:
+            label = d.group(1) or d.group(2) or d.group(3)
+            bid = d.group(4) or label
+            boxes[bid] = label
+            alias[label] = bid
+            continue
+        a = PUML_ARROW.match(line)
+        if a and (">" in a.group(2) or "<" in a.group(2)):
+            def ident(t):
+                t = t.strip()
+                lab = t.strip('[]"')
+                bid = alias.get(lab, lab) if (t.startswith("[") or t.startswith('"')) else t
+                boxes.setdefault(bid, lab)
+                return bid
+            x, y = ident(a.group(1)), ident(a.group(3))
+            if a.group(2).startswith("<") and not a.group(2).endswith(">"):
+                x, y = y, x
+            arrows.append((x, y, (a.group(4) or "").strip()))
+    return boxes, arrows
+
+
+def drawio_embedded(path):
+    """The diagram XML inside a .drawio.svg (content attribute) or .drawio.png (text chunk)."""
+    raw = Path(path).read_bytes()
+    if raw[:8] == b"\x89PNG\r\n\x1a\n":
+        i = 8
+        while i < len(raw):
+            n = int.from_bytes(raw[i:i + 4], "big")
+            kind, data = raw[i + 4:i + 8], raw[i + 8:i + 8 + n]
+            if kind == b"tEXt" and data.startswith(b"mxfile\x00"):
+                return urllib.parse.unquote(data[7:].decode("latin-1"))
+            if kind == b"zTXt" and data.startswith(b"mxfile\x00"):
+                return urllib.parse.unquote(zlib.decompress(data[8:]).decode("latin-1"))
+            if kind == b"iTXt" and data.startswith(b"mxfile\x00"):
+                return urllib.parse.unquote(data.split(b"\x00", 4)[-1].decode("utf-8"))
+            i += 12 + n
+        raise ValueError("no draw.io diagram embedded in this PNG (export it with 'Include a copy of my diagram')")
+    text = raw.decode("utf-8", errors="replace")
+    m = re.search(r'content="([^"]+)"', text)
+    if not m:
+        raise ValueError("no draw.io diagram embedded in this SVG")
+    import html
+    return html.unescape(m.group(1))
+
+
 def read_diagram(path):
-    text = Path(path).read_text(encoding="utf-8")
     low = path.lower()
+    if low.endswith((".drawio.png", ".drawio.svg")) or low.endswith(".png"):
+        return "draw.io", read_drawio(drawio_embedded(path))
+    text = Path(path).read_text(encoding="utf-8")
+    if low.endswith((".puml", ".plantuml", ".pu", ".iuml", ".wsd")) or "@startuml" in text:
+        return "plantuml", read_plantuml(text)
+    if text.lstrip().startswith("<svg") and "mxfile" in text:
+        return "draw.io", read_drawio(drawio_embedded(path))
     if low.endswith(".excalidraw") or text.lstrip().startswith("{"):
         return "excalidraw", read_excalidraw(text)
     if low.endswith((".drawio", ".xml")) or text.lstrip().startswith("<"):

@@ -16,8 +16,12 @@ sys.path.insert(0, str(HERE))
 
 HOSTS = [
     ("Claude Code", "~/.claude/skills"), ("Codex", "~/.codex/skills"), ("Pi", "~/.pi/agent/skills"),
-    ("OpenCode", "~/.config/opencode/skills"), ("Hermes", "~/.hermes/skills"), ("Cursor / any agent", "~/.agents/skills"),
-    ("Cursor", "~/.cursor/skills"),
+    ("OpenCode", "~/.config/opencode/skills"), ("Hermes", "~/.hermes/skills"),
+    ("Cursor, Copilot, Droid, Gemini CLI, Amp (shared)", "~/.agents/skills"), ("Cursor", "~/.cursor/skills"),
+    ("GitHub Copilot", "~/.copilot/skills"), ("Kiro", "~/.kiro/skills"), ("Qoder", "~/.qoder/skills"),
+    ("Windsurf", "~/.codeium/windsurf/skills"),
+    ("Claude Code plugin", "~/.claude/plugins/cache/archproof/archproof/1.0.0/skills"),
+    ("Codex plugin", "~/.codex/plugins/cache/archproof/archproof/1.0.0/skills"),
 ]
 
 
