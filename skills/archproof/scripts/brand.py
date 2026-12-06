@@ -71,6 +71,27 @@ def first_font(stack):
     return None
 
 
+def pairs_from_json(obj, path=""):
+    """Flatten JSON tokens to (key path, string value) pairs: {"color": {"bg": {"value": "#fff"}}} -> ("color.bg.value", "#fff")."""
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            yield from pairs_from_json(v, f"{path}.{k}" if path else str(k))
+    elif isinstance(obj, list):
+        if obj and all(isinstance(x, str) for x in obj):
+            yield path, ", ".join(obj)
+        else:
+            for i, v in enumerate(obj):
+                yield from pairs_from_json(v, f"{path}.{i}")
+    elif isinstance(obj, str):
+        yield path, obj
+
+
+def pairs_from_code(text):
+    """key: value pairs from JS/TS (Tailwind) or CSS, even several on one line."""
+    for m in re.finditer(r"""["']?(--?[\w-]+|[A-Za-z_][\w-]*)["']?\s*[:=]\s*(\[[^\]]*\]|["'][^"'\n]+["']|#[0-9a-fA-F]{3,6}\b|rgba?\([^)]*\))""", text):
+        yield m.group(1), m.group(2).strip("[]").strip()
+
+
 def read(path):
     text = open(path, encoding="utf-8", errors="replace").read()
     colours, fonts, order = {}, {}, []
@@ -78,7 +99,28 @@ def read(path):
     m = re.search(r"^#\s+(.+)$", text, re.M)
     if m:
         name = re.sub(r"[`*_]|design system|—.*|-\s.*", "", m.group(1), flags=re.I).strip(" -—") or None
-    for line in text.splitlines():
+    low_path = path.lower()
+    pairs = None
+    if low_path.endswith(".json"):
+        try:
+            pairs = list(pairs_from_json(json.loads(text)))
+        except ValueError:
+            pairs = None
+    elif low_path.endswith((".js", ".cjs", ".mjs", ".ts", ".css", ".scss", ".less")):
+        pairs = list(pairs_from_code(text))
+    if pairs is not None:
+        for key, val in pairs:
+            low = key.lower().replace("_", "-")
+            for c in re.findall(f"{HEX}|{RGB}", val):
+                order.append((c, low))
+            if not re.search(f"{HEX}|{RGB}", val) and re.search(r"font|sans|serif|mono|display|heading|body", low):
+                f = first_font(val)
+                if f:
+                    for role, pat in FONT_ROLES:
+                        if re.search(pat, low.split(".")[-1] if "." in low else low) or re.search(pat, low):
+                            fonts.setdefault(role, f)
+                            break
+    for line in (text.splitlines() if pairs is None else []):
         low = line.lower()
         for c in re.findall(f"{HEX}|{RGB}", line):
             order.append((c, low))

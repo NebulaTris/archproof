@@ -7,7 +7,7 @@
 
 <br>
 
-<a href="#-install-in-any-agent"><img alt="Open-source skill" src="https://img.shields.io/badge/open--source-skill-e8855a?style=for-the-badge"></a>
+<a href="LICENSE"><img alt="Open-source skill, MIT" src="https://img.shields.io/badge/open--source_skill-MIT-e8855a?style=for-the-badge"></a>
 <a href="https://agentskills.io"><img alt="Agent Skills format" src="https://img.shields.io/badge/Agent_Skills-SKILL.md-26cd94?style=for-the-badge"></a>
 <a href="#-six-diagram-types-one-proven-model"><img alt="6 diagram types" src="https://img.shields.io/badge/diagram_types-6-7f77dd?style=for-the-badge"></a>
 <a href="#-export-anywhere"><img alt="Exports" src="https://img.shields.io/badge/export-Figma_·_Mermaid_·_Excalidraw-6fa8dd?style=for-the-badge"></a>
@@ -15,7 +15,7 @@
 
 <br><br>
 
-**Point your coding agent at any repo. Get one interactive page that maps it from the whole system down to a single function,<br>then *animates how it works*, with the line of code that proves every step.**
+**Point your coding agent at any repo. Get one interactive page that maps it from the whole system down to a single function,<br>then *animates how it works*, showing the line of code behind each hop between parts of the code.**
 
 <br>
 
@@ -23,8 +23,9 @@
 
 <br>
 
+<sub>Installs into</sub><br>
 `Claude Code` · `Codex` · `Cursor` · `GitHub Copilot` · `Pi` · `Kiro` · `Qoder` · `OpenCode` · `Hermes` · `Windsurf` · `Gemini CLI` · `Factory Droid`<br>
-<sub>and any agent that reads <code>SKILL.md</code>, with frontier or open-weight models</sub>
+<sub>and any agent that reads <code>SKILL.md</code> (<a href="docs/verification.md">what was tested, and how</a>)</sub>
 
 <br>
 
@@ -76,7 +77,7 @@ map this repo
 </tr>
 </table>
 
-No server, no account, no build step. You need `python3` and `git`; a Chrome-family browser lets the agent check its own layout. The scripts make no network calls.
+No server, no account, no build step. You need `python3` and `git`; a Chrome-family browser lets the agent check its own layout. The scripts make no network calls, and the page works offline.
 
 <br>
 
@@ -91,7 +92,7 @@ Most architecture diagrams show boxes. Archproof shows **what happens**. Pick a 
 <td width="50%" valign="top">
 
 **▶ A tutorial that plays itself**<br>
-The tour can autoplay. Each map **builds itself**: groups, then boxes column by column, then every arrow drawing out from its source. Then its flow plays and explains each step, and the tour moves on to the next level. Add `#tutorial` to the end of the address to start it straight away, which also makes it great for onboarding sessions and screen recordings. `B` replays any build.
+The tour can autoplay. Each map **builds itself**: groups, then boxes column by column, then every arrow drawing out from its source. Then its flow plays and explains each step, and the tour moves on to the next stop. Add `#tutorial` to the end of the address to start it straight away, which also makes it great for onboarding sessions and screen recordings. `B` replays any build.
 
 </td>
 <td width="50%" valign="top">
@@ -117,7 +118,7 @@ Press `Q` while a flow plays: a sequence diagram opens beside the map and moves 
 <td width="50%" valign="top">
 
 **✓ Every arrow has receipts**<br>
-Hover any connection to see the file, line and code that makes it true, checked against the code at a pinned commit. If the code doesn't prove a connection, it isn't drawn. One click opens the line in VS Code, Cursor, IntelliJ or Zed, or on GitHub, GitLab or Bitbucket.
+Hover a connection to see the file, line and code that makes it true, checked against the code at a pinned commit. Every connection between parts of the code needs this proof; the validator flags any that lack it. (Links to people or outside services, like *you → the app*, are the only ones drawn without a code line.) One click opens the line in VS Code, Cursor, IntelliJ or Zed, or on GitHub, GitLab or Bitbucket.
 
 </td>
 <td width="50%" valign="top">
@@ -187,7 +188,7 @@ Bring your design system and the map wears it: your background, text, accent, ca
 map this repo in our brand, using docs/DESIGN.md
 ```
 
-It reads a **DESIGN.md**, **CSS variables**, a **JSON token file** or a **Tailwind config**, works out which colour is which from the words around it, and checks contrast before using it. Here are two fictional companies' design files from [`examples/design`](examples/design):
+It reads a **DESIGN.md**, **CSS variables**, a **JSON token file** or a **Tailwind config** (one of each is in [`examples/design`](examples/design)), works out which colour is which from the names and words around it, and reports the text and accent contrast against WCAG AA. Two fictional companies' design files:
 
 <table>
 <tr>
@@ -274,10 +275,10 @@ Or just ask: *"import docs/architecture.drawio and check it against the code"*, 
 | From the **Download** button | You get |
 |---|---|
 | **PNG** · **SVG** | the current view, exactly as it looks, in any type and theme |
-| **Figma** | the view with every colour, stroke and font baked in: press ⌘V / Ctrl+V in Figma and each box, line and label is an editable layer |
+| **Figma** | copies the view as clean SVG with every colour, stroke and font written in, so Figma turns it into editable vector layers when you paste (⌘V / Ctrl+V) |
 | **Excalidraw** | an editable `.excalidraw` file with bound arrows and code links |
 | **Mermaid** | the map as a flowchart, or the current flow as a `sequenceDiagram` |
-| **Every level** · **Every flow** | one Markdown file of Mermaid diagrams, ready for GitHub, Notion or Confluence |
+| **Every level** · **Every flow** | one Markdown file of Mermaid diagrams, which GitHub, GitLab and other Mermaid-aware tools render |
 | **JSON** · **HTML** | the model, or the interactive page itself |
 
 </td>
@@ -323,8 +324,8 @@ Then ask for a map in plain words. Check the setup any time with `python3 <skill
 - **From GitHub, on macOS:** `npx skills add NebulaTris/archproof` installed it for Cursor, Copilot, OpenCode, Codex, Kiro, Qoder, Hermes and Claude Code. `claude plugin marketplace add` + `install`, `codex plugin marketplace add` + `add`, and `pi install` each pulled this repo and installed the skill.
 - **On Linux:** `npx skills add` for Windsurf, Gemini CLI and Factory Droid; Pi includes the skill in what it sends the model; `hermes skills list` and `opencode debug skill` show it; `install.sh` and `install.sh --project` install it.
 - **Checks:** the skill passes `agentskills validate`; the plugin passes `claude plugin validate`.
-- **Not yet verified:** Qoder's and Factory's own plugin commands (manifests are in `.qoder-plugin/` and `.factory-plugin/`), Kiro's URL import, Copilot's plugin marketplace and the Claude desktop upload. `npx skills add` is verified for all of those agents.
-- **While this repo is private**, installing from GitHub needs your GitHub access (an SSH key or `gh auth login`).
+- **Not yet verified:** Qoder's and Factory's own plugin commands (manifests are in `.qoder-plugin/` and `.factory-plugin/`), Kiro's URL import, Copilot's plugin marketplace and the Claude desktop upload. `npx skills add` is verified for all of those agents. Installing puts the skill where each agent's docs say it looks. The agent itself was seen to pick it up (in its own skill list, or in the request it sends the model) for Claude Code, Codex, Pi, Hermes and OpenCode.
+- **Everything else** in this README is listed with how it was checked in [docs/verification.md](docs/verification.md).
 
 </details>
 
@@ -336,7 +337,7 @@ Ask in plain words:
 
 > *"Map this repo."* · *"Map just `services/billing`."*<br>
 > *"I'm new here. Give me a tutorial of how this codebase fits together."*<br>
-> *"Update the architecture map; I've merged a few PRs."* (it updates from the git diff)<br>
+> *"Update the architecture map; I've merged a few PRs."* (the skill updates the existing map from the git diff)<br>
 > *"Map this repo in our brand from `DESIGN.md`."*<br>
 > *"Import `docs/system.puml` and check it against the code."*<br>
 > *"Give me Mermaid and Excalidraw versions too."*
@@ -373,7 +374,7 @@ The page lands in the repo root as `<repo>.archproof.html`; the model stays in `
 
 ## 🧠 Open-weight models
 
-Archproof doesn't depend on any one model. It runs wherever an agent can read files and run shell commands, including open-weight models (Qwen, Llama, DeepSeek, GLM, Kimi, gpt-oss…) served by Ollama, vLLM, llama.cpp, LM Studio or OpenRouter, from Pi, OpenCode, Hermes, Codex or Cursor.
+Archproof doesn't depend on any one model or vendor feature: it needs an agent that can read files and run shell commands. So it's built to work with open-weight models (Qwen, Llama, DeepSeek, GLM, Kimi, gpt-oss…) served by Ollama, vLLM, llama.cpp, LM Studio or OpenRouter, from agents like Pi, OpenCode, Hermes or Codex.
 
 - **Scripts do the exact work.** The scaffold writes structure, evidence and line ranges; the model writes words. Nothing depends on a model remembering line numbers.
 - **Every check prints its own fix**, as a `fix:` line the model can act on.
@@ -387,7 +388,7 @@ Archproof doesn't depend on any one model. It runs wherever an agent can read fi
 pi --provider ollama --model qwen2.5-coder:32b "map this repo"
 ```
 
-<sub>This provider format was checked against a local OpenAI-compatible server; Pi loaded the skill and sent it to the model. Roughly 30B+ coding models give good maps; smaller ones do best on the compact path.</sub>
+<sub>Tested so far with a stand-in OpenAI-compatible server: Pi and Codex loaded the skill and sent it to the model. It hasn't been run end to end with a real open-weight model yet. Models that edit JSON reliably will do best; smaller ones should use the compact path.</sub>
 
 <br>
 
@@ -446,9 +447,9 @@ The renderer is one file, `assets/template.html`: inline SVG and vanilla JavaScr
 
 ## ❓ FAQ
 
-<details><summary><b>Does it change my code or send it anywhere?</b></summary><br>No. The only file it writes in your repo is the HTML page, and the scripts make no network calls. Your agent reads the code the way it reads any file you work on together; with a local model nothing leaves your machine. (If you set a brand <code>fontUrl</code>, readers' browsers load those fonts from Google Fonts or Bunny Fonts.)<br><br></details>
+<details><summary><b>Does it change my code or send it anywhere?</b></summary><br>No. The only file it writes in your repo is the HTML page, and the scripts make no network calls. Your agent reads the code the way it reads any file you work on together; with a local model nothing leaves your machine. One thing the page itself does: when online, it loads its two fonts (Inter and JetBrains Mono) from Google Fonts, plus any brand <code>fontUrl</code> you set; offline it uses system fonts.<br><br></details>
 
-<details><summary><b>How big a repo can it map?</b></summary><br>Any size. Large repos become one drill-down per module, and each map stays around 22 boxes or fewer so it reads at a glance.<br><br></details>
+<details><summary><b>How big a repo can it map?</b></summary><br>There's no hard limit. The skill tells the agent to split a large repo into one drill-down per module, and the validator warns when a single map passes 22 boxes, so each one reads at a glance.<br><br></details>
 
 <details><summary><b>Which languages?</b></summary><br>The scaffold reads Python, JavaScript/TypeScript and Go. Any other language works too: the agent writes the structure by hand, and everything else (validation, coverage, diagrams, exports) works the same.<br><br></details>
 
@@ -459,5 +460,5 @@ The renderer is one file, `assets/template.html`: inline SVG and vanilla JavaScr
 <br>
 
 <div align="center">
-<sub>Made by <a href="https://nebulatris.co">NebulaTris</a> · diagram-craft ideas inspired by <a href="https://github.com/cathrynlavery/diagram-design">diagram-design</a></sub>
+<sub><a href="LICENSE">MIT licensed</a> · made by <a href="https://nebulatris.co">NebulaTris</a> · diagram-craft ideas inspired by <a href="https://github.com/cathrynlavery/diagram-design">diagram-design</a></sub>
 </div>

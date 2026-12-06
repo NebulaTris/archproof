@@ -17,6 +17,7 @@ Then run validate.py, optimize_layout.py and build.py as usual. Prints what chan
 """
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -51,7 +52,9 @@ def main():
 
     out_nodes, groups, ids, by_label = [], {}, {}, {}
     unmatched = []
-    for k, (bid, label) in enumerate(boxes.items()):
+    for k, (bid, raw) in enumerate(boxes.items()):
+        parts = [x.strip() for x in re.split(r"\n|<br\s*/?>", str(raw), flags=re.I) if x.strip()] or [str(raw)]
+        label, extra = parts[0], " · ".join(parts[1:])
         cands = drift.match_box(label, nodes)
         nid = "d" + str(k)
         ids[bid] = nid
@@ -65,6 +68,8 @@ def main():
             n.update({"id": nid, "label": label, "group": gid})
             if label != src.get("label"):
                 n["sub"] = f"= {src.get('label')}"
+            elif extra:
+                n["sub"] = extra
             by_label[nid] = src.get("label")
         else:
             groups.setdefault("missing", {"id": "missing", "label": "Not found in the code", "sub": "stale, renamed, or not code", "color": "ko"})
@@ -94,7 +99,7 @@ def main():
             out_edges.append({"from": nx, "to": ny, "label": lab or fwd.get("label", ""), "kind": fwd.get("kind", "run"), "evidence": fwd["evidence"]})
             seen.add((nx, ny)); kept += 1
         elif back and (ny, nx) not in seen:
-            out_edges.append({"from": ny, "to": nx, "label": (back.get("label") or lab or "") + " (diagram had it backwards)", "kind": back.get("kind", "run"), "evidence": back["evidence"]})
+            out_edges.append({"from": ny, "to": nx, "label": (back.get("label") or lab or "") + " (was backwards)", "kind": back.get("kind", "run"), "evidence": back["evidence"]})
             seen.add((ny, nx)); flipped += 1
         elif not fwd and not back:
             dropped.append(f"{boxes[x]} → {boxes[y]}{' (' + lab + ')' if lab else ''}: the code does not prove it")
@@ -104,7 +109,7 @@ def main():
         for q in drawn:
             e = edge_of.get((by_label[p], by_label[q]))
             if p != q and e and (p, q) not in seen:
-                out_edges.append({"from": p, "to": q, "label": (e.get("label") or "") + " (missing from the diagram)", "kind": e.get("kind", "run"), "evidence": e["evidence"]})
+                out_edges.append({"from": p, "to": q, "label": (e.get("label") or "") + " (not in diagram)", "kind": e.get("kind", "run"), "evidence": e["evidence"]})
                 seen.add((p, q)); added += 1
     name = Path(diagram).name
     label_of = {n["id"]: n["label"] for n in out_nodes}

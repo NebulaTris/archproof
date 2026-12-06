@@ -2,6 +2,9 @@
   "name": "archproof",
   "version": "1.0.0",
   "description": "Maps any repo into one interactive HTML architecture map, every connection proven by code, with animated flows and many diagram types.",
-  "author": { "name": "NebulaTris" },
-  "skills": "./skills/"
+  "author": {
+    "name": "NebulaTris"
+  },
+  "skills": "./skills/",
+  "license": "MIT"
 }

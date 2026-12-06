@@ -17,5 +17,6 @@
     "excalidraw",
     "figma"
   ],
-  "icon": ".claude-plugin/icon.png"
+  "icon": ".claude-plugin/icon.png",
+  "license": "MIT"
 }

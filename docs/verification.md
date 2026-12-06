@@ -1,0 +1,91 @@
+# What the README claims, and how each claim was checked
+
+Every factual claim in the [README](../README.md), where it appears, and the check behind it. Checks were run on 6 December 2026 against this repo (commit history on `main`), on Linux and on macOS. "Not verified" means exactly that: the README says so too.
+
+## Install
+
+| Claim | Where in the README | How it was checked | Status |
+|---|---|---|---|
+| `npx skills add NebulaTris/archproof` installs it | Quick start · Install table | Run from GitHub on macOS; installed for Cursor, GitHub Copilot, OpenCode, Codex, Kiro, Qoder, Hermes and Claude Code | ✅ |
+| `-g` installs for every project; `-a <agent>` picks agents | Install table | `npx skills add <repo> -g -a cursor -a github-copilot -a kiro-cli -a qoder -a droid -a windsurf -a gemini-cli` on Linux | ✅ |
+| Windsurf, Gemini CLI, Factory Droid via `npx skills add` | Install table | Same Linux run: skill placed in `~/.agents/skills` (read by Cursor, Copilot, Droid, Gemini CLI) and symlinked for Kiro, Qoder, Windsurf | ✅ install |
+| Claude Code: `/plugin marketplace add` → `/plugin install archproof@archproof` | Install table | `claude plugin marketplace add NebulaTris/archproof` and `claude plugin install archproof@archproof` from GitHub on macOS; `claude plugin details` lists the skill | ✅ |
+| Codex: `codex plugin marketplace add` → `codex plugin add archproof@archproof` | Install table | Both commands from GitHub on macOS; the skill landed in the plugin cache | ✅ |
+| Pi: `pi install https://github.com/NebulaTris/archproof` | Install table | Run from GitHub on macOS (Pi via `npx @earendil-works/pi-coding-agent`); repo cloned, `skills/archproof` present | ✅ |
+| From a clone: `git clone … && ./archproof/install.sh`, `--project` | Install table | HTTPS and SSH clones on macOS, then `install.sh --project`; on Linux `install.sh` with no arguments and with named agents | ✅ |
+| The agent picks it up | Install details | Codex and Pi: the skill appears in the request sent to the model (a stand-in OpenAI-compatible server recorded it). Hermes: `hermes skills list`. OpenCode: `opencode debug skill`. Claude Code: `claude plugin details` | ✅ |
+| Cursor, Copilot, Kiro, Qoder, Windsurf, Gemini CLI, Droid load it | Header ("Installs into") | Installed into the folders their docs name; those agents were not started | Install only |
+| Qoder and Factory plugin commands, Kiro URL import, Copilot plugin marketplace, Claude desktop upload | Install details | Not run | Not verified (said in README) |
+| Passes `agentskills validate` and `claude plugin validate` | Install details | Both run; both pass | ✅ |
+| Open-source skill, MIT | Badge · footer · GitHub description | `LICENSE` (MIT) at the repo root, `"license": "MIT"` in each plugin manifest, repo public | ✅ |
+
+## The page
+
+| Claim | Where | How it was checked | Status |
+|---|---|---|---|
+| One self-contained page, works offline | Quick start · badges | The HTML embeds all code and data; with no network the fonts fall back to system fonts | ✅ |
+| The page loads Inter and JetBrains Mono from Google Fonts when online | FAQ | The template's `<link>` tags | ✅ (disclosed) |
+| Scripts make no network calls | Quick start · FAQ | `grep` for `urlopen`, `requests`, `http.client`, `socket`, `urllib.request` in `scripts/`: none | ✅ |
+| Flows play hop by hop with a card: what happens, how, and the code line | It explains itself | Browser test: the step card shows the note, the edge summary and the evidence (`notebox/store.py:12 self.db = sqlite3.connect(path)`) | ✅ |
+| Tour autoplay; `#tutorial` starts it; maps build themselves; `B` replays | It explains itself · Reading the map | Browser test: `#tutorial` ran all 5 stops and closed itself (about 31 s); build animation captured mid-way | ✅ |
+| `Q` opens the flow as a sequence diagram, in step; click a message to jump; export SVG or Mermaid | It explains itself | Browser test: panel opens, clicking message 1 moved to step 1/4, both export buttons downloaded files (`.mmd`, `.svg`), SVG renders | ✅ |
+| Hover a connection to see file, line and code, checked at a pinned commit | It explains itself | Browser test (screenshot `proof.jpg`); `validate.py` reads files as of `repo.commit` | ✅ |
+| Links to people or outside services are the only ones without a code line | It explains itself | notebox: the only edge without evidence is *You → notebox*; the validator flags unproven code edges (`edge-unproven`) | ✅ |
+| Opens lines in VS Code, Cursor, IntelliJ or Zed, or on GitHub, GitLab or Bitbucket | It explains itself | The template's IDE link table; `repo_info.py` builds GitHub, GitLab and Bitbucket source links | ✅ |
+| Four levels, function pages with steps, calls and callers | It explains itself | notebox has levels 1–4; screenshot `detail.jpg` | ✅ |
+| Six diagram types; `D` switches; drawn from the same model | Six diagram types | Browser test of all six; each is generated from the model's nodes, edges and flows | ✅ |
+| Each type animates in and exports PNG, SVG and Figma | Six diagram types | Browser test: swimlane exported SVG and PNG; matrix copied to the clipboard as Figma SVG (no classes, no CSS variables) | ✅ |
+| Matrix cells show the proof on hover | Six diagram types | Each filled cell carries a tooltip with file, line and code | ✅ |
+| Six built-in themes; `T` switches; the choice is remembered | Dark, light, or your brand | Screenshots of all six; choice stored in `localStorage` | ✅ |
+| The address keeps the view, diagram type, flow step and trace | Reading the map | `#view=comp&type=matrix` reopens the matrix; flow and step are in the hash | ✅ |
+| Keyboard: `/` search, `F` full screen, `L` legend, `⇧1`, `⇧0`, Tab and Enter on boxes | Reading the map | The template's key handlers | ✅ |
+
+## Brand from a design system
+
+| Claim | Where | How it was checked | Status |
+|---|---|---|---|
+| Reads a DESIGN.md | Onboard your DESIGN.md | `lumen-DESIGN.md` (table), `ember-DESIGN.md` (bullets and table) and a real blog design system: all roles and fonts found | ✅ |
+| Reads CSS variables | same | A CSS file with `--bg`, `--text`, `--accent`, `--border`, `--font-*` | ✅ |
+| Reads a JSON token file | same | [`examples/design/tokens.json`](../examples/design/tokens.json): all six colours and two fonts found | ✅ (fixed during this review: it failed before) |
+| Reads a Tailwind config | same | [`examples/design/tailwind.config.js`](../examples/design/tailwind.config.js): six colours and three fonts found | ✅ (fixed during this review: it failed before) |
+| Reports contrast against WCAG AA | same | Output above each brand: text 14.8:1, accent 4.9:1 for Lumen | ✅ |
+| `--save` / `--use` profiles in `~/.archproof/brands/` | same | Saved `lumen`, listed it, applied it to another model | ✅ |
+| The brand becomes the default theme | same | Screenshots `brand-lumen.jpg`, `brand-ember.jpg` open in the brand theme | ✅ |
+| Fonts show if installed, or via `fontUrl` (Google Fonts or Bunny Fonts) | same | The template only loads `fontUrl` from those two hosts; the validator warns otherwise | ✅ |
+| The `brand.py` output block | same | Real output, with the JSON folded onto fewer lines | ✅ |
+
+## Existing diagrams
+
+| Claim | Where | How it was checked | Status |
+|---|---|---|---|
+| Reads draw.io, Mermaid, Excalidraw and PlantUML | Bring the diagram you already have | `drift.py` and `import_diagram.py` on a `.mmd`, an `.excalidraw` exported by Archproof, a `.puml`, a `.drawio.svg` and a `.drawio.png` | ✅ |
+| `.drawio.svg` / `.drawio.png` with the diagram inside | same | Test files built in draw.io's embedding format (the diagram in the SVG `content` attribute and the PNG `mxfile` text chunk); not yet tried on an export from the draw.io app | ✅ format |
+| The import output block | same | Real output on `examples/notebox/docs/system.puml` (path shortened to `~`) | ✅ |
+| The drift output block; exit code 1 on drift | same | Real output on `examples/notebox/docs/architecture.mmd`; exit status 1 | ✅ |
+| Imported views validate | same | After importing each format, `validate.py`: 0 errors, 0 warnings | ✅ |
+
+## Export
+
+| Claim | Where | How it was checked | Status |
+|---|---|---|---|
+| PNG and SVG of the current view in any type and theme | Export anywhere | Downloads from the map and from the swimlane view | ✅ |
+| Figma: clean SVG with colours, strokes and fonts written in | Export anywhere | Clipboard text: SVG with no classes and no CSS variables; renders correctly in a browser | ✅ |
+| Figma turns the pasted SVG into editable layers | Export anywhere | Figma's own paste-SVG behaviour; not yet pasted into Figma for this project | Not verified here |
+| Excalidraw: editable file with bound arrows and code links | Export anywhere | Downloaded file: 15 arrows, all bound at both ends, 9 elements with links; renders with the official `@excalidraw/excalidraw` library | ✅ |
+| Mermaid map and flow; every level; every flow | Export anywhere | All generated Mermaid renders with Mermaid CLI | ✅ |
+| GitHub and GitLab render the Mermaid | Export anywhere | Both render fenced `mermaid` blocks | ✅ |
+| `export.py --mermaid`, `--excalidraw`, `--sequence` | Export anywhere | Run on notebox and express | ✅ |
+| If the clipboard is blocked, Figma export downloads `-figma.svg` | Export anywhere | The fallback in `copyForFigma` | ✅ code |
+
+## Accuracy and models
+
+| Claim | Where | How it was checked | Status |
+|---|---|---|---|
+| Evidence, line ranges, calls and callers are checked at the mapped commit | How it stays accurate | `validate.py` checks: `edge-unproven`, `call-not-in-body`, `caller-does-not-call`, line ranges | ✅ |
+| Coverage lists the biggest unmapped files | same | `coverage.py` on notebox | ✅ |
+| The claim check once caught a wrong summary | same | Happened while testing on a public ML repo: a summary said a file was written only on improvement; the code writes it every run | ✅ |
+| Placeholders can't ship; layout measured in a browser | same | `placeholder-text` check; `check_layout.py` | ✅ |
+| Validator warns past 22 boxes per map | FAQ | `map-crowded` warning in `validate.py` | ✅ |
+| Scaffold reads Python, JavaScript/TypeScript and Go | Use it · FAQ | `scaffold.py` readers for `.py`, `.js/.jsx/.mjs/.cjs/.ts/.tsx`, `.go` | ✅ |
+| `SKILL.md` is about 1,500 words | Open-weight models | 1,538 words | ✅ |
+| Open-weight models | Open-weight models | Only with a stand-in OpenAI-compatible server (Pi and Codex sent the skill to it); not run end to end with a real open-weight model | Partly (said in README) |
