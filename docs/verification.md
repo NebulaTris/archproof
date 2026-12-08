@@ -44,16 +44,16 @@ Every factual claim in the [README](../README.md), where it appears, and the che
 
 | Claim | Where | How it was checked | Status |
 |---|---|---|---|
-| Reads a DESIGN.md | Onboard your DESIGN.md | `lumen-DESIGN.md` (table), `ember-DESIGN.md` (bullets and table) and a real blog design system: all roles and fonts found | ✅ |
+| Reads a DESIGN.md | Onboard your DESIGN.md | `lumen-DESIGN.md` (table), `ember-DESIGN.md` (bullets and table), a real blog design system, and the YAML front-matter files from getdesign.md for Stripe, Apple, Netflix, Atlassian, Claude and OpenAI: colours and fonts found, font sizes not mistaken for fonts, and a text token that fails contrast on the page (Netflix's black `text-muted` on charcoal) skipped | ✅ |
 | Reads CSS variables | same | A CSS file with `--bg`, `--text`, `--accent`, `--border`, `--font-*` | ✅ |
 | Reads a JSON token file | same | [`examples/design/tokens.json`](../examples/design/tokens.json): all six colours and two fonts found | ✅ (fixed during this review: it failed before) |
 | Reads a Tailwind config | same | [`examples/design/tailwind.config.js`](../examples/design/tailwind.config.js): six colours and three fonts found | ✅ (fixed during this review: it failed before) |
 | Reports contrast against WCAG AA | same | Output above each brand: text 14.8:1, accent 4.9:1 for Lumen | ✅ |
 | `--save` / `--use` profiles in `~/.archproof/brands/` | same | Saved `lumen`, listed it, applied it to another model | ✅ |
-| The brand becomes the default theme | same | Screenshots `brand-lumen.jpg`, `brand-ember.jpg` open in the brand theme | ✅ |
+| The brand becomes the default theme | same | Screenshots `brand-stripe.jpg`, `brand-apple.jpg`, `brand-netflix.jpg`, `brand-atlassian.jpg` open in the brand theme | ✅ |
 | Fonts show if installed, or via `fontUrl` (Google Fonts or Bunny Fonts) | same | The template only loads `fontUrl` from those two hosts; the validator warns otherwise | ✅ |
 | The `brand.py` output block | same | Real output, with the JSON folded onto fewer lines | ✅ |
-| This README's banner, GIF and feature screenshots use the NebulaTris design system | same | Brand produced by `brand.py` from the nebulatris.co design-system document (paper `#08080e`, ink `#e8e4d9`, accent `#e8855a`, accents gold `#f5c842`, purple `#7f77dd`, teal `#5dcaa5`, Inter, Playfair Display, JetBrains Mono); screenshots taken with those fonts installed. Theme-gallery and Lumen/Ember screenshots show their own themes | ✅ |
+| This README's banner, GIF and feature screenshots use the NebulaTris design system | same | Brand produced by `brand.py` from the nebulatris.co design-system document (paper `#08080e`, ink `#e8e4d9`, accent `#e8855a`, accents gold `#f5c842`, purple `#7f77dd`, teal `#5dcaa5`, Inter, Playfair Display, JetBrains Mono); screenshots taken with those fonts installed. Theme-gallery and Stripe/Apple/Netflix/Atlassian screenshots show their own themes | ✅ |
 
 ## Existing diagrams
 

@@ -231,36 +231,66 @@ Bring your design system and the map wears it: your background, text, accent, ca
 map this repo in our brand, using docs/DESIGN.md
 ```
 
-It reads a **DESIGN.md**, **CSS variables**, a **JSON token file** or a **Tailwind config** (one of each is in [`examples/design`](examples/design)), works out which colour is which from the names and words around it, and reports the text and accent contrast against WCAG AA. Two fictional companies' design files, and this README's own:
+It reads a **DESIGN.md**, **CSS variables**, a **JSON token file** or a **Tailwind config** (one of each is in [`examples/design`](examples/design)), works out which colour is which from the names and words around it, and reports the text and accent contrast against WCAG AA. It reads both the Markdown-table style and the YAML front matter that [getdesign.md](https://getdesign.md) files use. Here is the same map from four real design files on getdesign.md (third-party analyses; Archproof isn't affiliated with any of these companies), and this README's own:
 
 <table>
 <tr>
 <td width="50%" valign="top">
 
-**Lumen** · light · [`lumen-DESIGN.md`](examples/design/lumen-DESIGN.md)
+**Stripe** · [`stripe-DESIGN.md`](examples/design/stripe-DESIGN.md)
 
-```markdown
-| `--bg`      | `#FBFAF7` | Page background |
-| `--text`    | `#1F2433` | Main text       |
-| `--accent`  | `#3D5AFE` | Brand accent    |
-- Headings: "Fraunces", Georgia, serif
+```yaml
+primary: "#533afd"
+background: "#ffffff"
+border: "#e5edf5"
+fontFamily: "sohne-var, SF Pro Display"
 ```
 
-<img src="docs/img/brand-lumen.jpg" alt="The notebox map in Lumen's brand: warm paper background, indigo accent, serif headings" width="100%">
+<img src="docs/img/brand-stripe.jpg" alt="The notebox map styled from Stripe's DESIGN.md: white page, purple accent" width="100%">
 
 </td>
 <td width="50%" valign="top">
 
-**Ember** · dark · [`ember-DESIGN.md`](examples/design/ember-DESIGN.md)
+**Apple** · [`apple-DESIGN.md`](examples/design/apple-DESIGN.md)
 
-```markdown
-- Background: #0B0B10 (near-black canvas)
-- Text: #ECE7DC (warm off-white)
-- Accent (brand): #FF7A45
-| Display font | "Playfair Display" |
+```yaml
+primary: "#2997ff"
+surface: "#f5f5f7"
+text: "#1d1d1f"
+fontFamily: "SF Pro Display, Helvetica Neue"
 ```
 
-<img src="docs/img/brand-ember.jpg" alt="The notebox map in Ember's brand: near-black background, coral accent, serif headings" width="100%">
+<img src="docs/img/brand-apple.jpg" alt="The notebox map styled from Apple's DESIGN.md: white page, blue accent" width="100%">
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+**Netflix** · [`netflix-DESIGN.md`](examples/design/netflix-DESIGN.md)
+
+```yaml
+primary: "#e50914"
+background: "#232323"
+surface: "#2d2d2d"
+text: "#ffffff"
+```
+
+<img src="docs/img/brand-netflix.jpg" alt="The notebox map styled from Netflix's DESIGN.md: charcoal page, red accent" width="100%">
+
+</td>
+<td width="50%" valign="top">
+
+**Atlassian** · [`atlassian-DESIGN.md`](examples/design/atlassian-DESIGN.md)
+
+```yaml
+background: "#ffffff"
+surface: "#cfe1fd"
+text: "#292a2e"
+fontFamily: "Charlie Display"
+```
+
+<img src="docs/img/brand-atlassian.jpg" alt="The notebox map styled from Atlassian's DESIGN.md: white page, pale blue cards" width="100%">
 
 </td>
 </tr>
@@ -278,15 +308,15 @@ It reads a **DESIGN.md**, **CSS variables**, a **JSON token file** or a **Tailwi
 What the agent runs behind the scenes (real output, JSON folded onto fewer lines):
 
 ```console
-$ python3 scripts/brand.py examples/design/lumen-DESIGN.md --name Lumen --save lumen
-{ "name": "Lumen", "paper": "#fbfaf7", "ink": "#1f2433", "accent": "#3d5afe",
-  "surface": "#ffffff", "muted": "#6b7080", "line": "#e4e1da",
-  "accents": ["#0f9d8a", "#c2410c"], "font": "Inter", "display": "Fraunces", "mono": "IBM Plex Mono" }
-  text contrast 14.8:1 ok (WCAG AA)
-  accent contrast 4.9:1 ok for lines and focus
+$ python3 scripts/brand.py examples/design/stripe-DESIGN.md --name Stripe --save stripe
+{ "name": "Stripe", "paper": "#ffffff", "ink": "#000000", "accent": "#533afd",
+  "surface": "#f8fafd", "line": "#e5edf5", "accents": ["#50617a"],
+  "display": "sohne-var", "font": "sohne-var" }
+  text contrast 21.0:1 ok (WCAG AA)
+  accent contrast 6.2:1 ok for lines and focus
 ```
 
-`--save lumen` keeps the profile in `~/.archproof/brands/`, so every repo after that is one line: `brand.py --use lumen --write <model>`. Your brand becomes the default theme, with the six built-in themes still one click away. Fonts show when the reader has them installed; add a Google Fonts or Bunny Fonts stylesheet as `fontUrl` to load them for everyone.
+`--save stripe` keeps the profile in `~/.archproof/brands/`, so every repo after that is one line: `brand.py --use stripe --write <model>`. Your brand becomes the default theme, with the six built-in themes still one click away. Fonts show when the reader has them installed (Söhne and Charlie are paid fonts, so most readers see the fallback); add a Google Fonts or Bunny Fonts stylesheet as `fontUrl` to load them for everyone.
 
 <br>
 
