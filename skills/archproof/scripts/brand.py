@@ -85,6 +85,10 @@ YAML_ROLES = [
 ]
 
 
+# a token that fails this against the page colour is skipped (Netflix's black text-muted on a dark page)
+MIN_CONTRAST = {"ink": 4.5, "muted": 3}
+
+
 def read_yaml_design(text):
     m = re.match(r"\ufeff?---\s*\n(.*?)\n---", text, re.S)
     if not m or not re.search(r"^colors:\s*$", m.group(1), re.M):
@@ -101,7 +105,8 @@ def read_yaml_design(text):
     brand, used = {}, set()
     for role, keys in YAML_ROLES:
         for k in keys:
-            if k in colours and colours[k] not in used | ({brand.get("paper")} if role != "paper" else set()):
+            if k in colours and colours[k] not in used | ({brand.get("paper")} if role != "paper" else set()) \
+                    and ("paper" not in brand or contrast(brand["paper"], colours[k]) >= MIN_CONTRAST.get(role, 1)):
                 brand[role] = colours[k]
                 used.add(colours[k])
                 break
