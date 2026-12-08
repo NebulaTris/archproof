@@ -210,6 +210,9 @@ def detect_code(files, text):
                 m = PY_IMPORT.match(line)
                 if m:
                     targets.append(m.group(1) or m.group(2))
+                    if m.group(1):  # from google.cloud import storage, pubsub_v1 -> google.cloud.storage, ...
+                        names = re.sub(r"#.*", "", line.split(" import ", 1)[1]).strip(" ()\\\n")
+                        targets += [m.group(1) + "." + n.split(" as ")[0].strip() for n in names.split(",") if n.strip()]
                 if boto:
                     for svc in BOTO.findall(line):
                         if svc in AWS:
@@ -230,7 +233,7 @@ def detect_code(files, text):
                     add(*AWS[aws.group(1)], f, i, line, "/".join(t.split("/")[:2]) if t.startswith("@") else t)
                     continue
                 for pkg, icon, label in PACKAGES:
-                    if t == pkg or t.startswith(pkg + ".") or t.startswith(pkg + "/"):
+                    if t == pkg or (t.startswith(pkg) and t[len(pkg)] in "._/-"):
                         root = "/".join(t.split("/")[:2]) if t.startswith("@") else t.split("/")[0].split(".")[0]
                         add(icon, label, f, i, line, root)
                         break
@@ -317,7 +320,7 @@ def icon_class(icon):
 def icon_file(icon):
     """Path of the PNG the Diagrams package ships for this icon, or None."""
     cls = icon_class(icon)
-    if cls is None or not getattr(cls, "_icon", None):
+    if cls is None or not all(getattr(cls, a, None) for a in ("_icon", "_provider", "_type")):
         return None
     import diagrams  # noqa: imported for its location only
     base = Path(diagrams.__file__).resolve().parent.parent / "resources"

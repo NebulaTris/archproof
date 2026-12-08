@@ -1,7 +1,7 @@
 {
   "name": "archproof",
   "version": "1.0.0",
-  "description": "Maps any repo into one interactive HTML architecture map, every connection proven by code, with animated flows and many diagram types.",
+  "description": "Maps any repo into one interactive HTML architecture map, every connection proven by code, with animated flows, seven diagram types, cloud provider icons and Diagrams-as-code export.",
   "author": {
     "name": "NebulaTris"
   },

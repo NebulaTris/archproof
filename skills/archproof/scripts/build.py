@@ -58,12 +58,15 @@ def main():
     # Provider logos: read from the Diagrams package's own icon files when it's installed
     # (Archproof ships none); without it the page draws a plain glyph and the provider's name.
     used = {n["icon"] for v in model.get("views", {}).values() for n in v.get("nodes", []) if n.get("icon")}
-    if used:
-        data = cloud.icon_data(used)
+    # the "Diagrams (icons)" view also draws language and shape icons for boxes without one
+    from export import diagrams_node
+    defaults = {diagrams_node(n) for v in model.get("views", {}).values() if v.get("type") == "map" for n in v.get("nodes", [])}
+    if used or defaults:
+        data = cloud.icon_data(used | defaults)
         model = {**model, "iconData": data}
-        if not data:
+        if not data and used:
             print("build: no provider logos embedded (pip install diagrams to show them); plain glyphs instead")
-        elif len(data) < len(used):
+        elif used - set(data):
             print("build: no Diagrams icon for " + ", ".join(sorted(used - set(data))))
     blob = json.dumps(model, ensure_ascii=False).replace("</", "<\\/")
     title = html.escape(model["repo"]["name"]) + " · Archproof"

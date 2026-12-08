@@ -346,10 +346,19 @@ def main():
             node["icon"], node["sub"] = runs["icon"], f"runs as {runs['label']}"
         comp_nodes.append(node)
     svc_ids = {}
-    for i, (k, sv) in enumerate(list(services.items())[:5]):
+    # the most-used services first; up to 10 fit beside the modules (columns 5 and 6)
+    ranked = sorted(services.items(), key=lambda kv: (-len(kv[1]["uses"]), kv[0]))
+    services = dict(ranked)
+    room = 10 if len(services) > 5 else 5
+    if len(services) > room:
+        print("scaffold: more services than fit on one map; add these by hand or split the map: " +
+              ", ".join(sv["label"] for _, sv in ranked[room:]))
+    if len(services) > 5:
+        libs = []  # column 6 holds services instead of libraries
+    for i, (k, sv) in enumerate(list(services.items())[:room]):
         svc_ids[k] = "svc-" + k
         node = {"id": "svc-" + k, "label": sv["label"][:19], "sub": cloud.provider(sv["icon"]) or "service", "shape": "store" if any(
-            w in sv["icon"] for w in (".database.", ".storage.", ".inmemory.")) else "external", "group": "cloud", "col": 5, "row": i,
+            w in sv["icon"] for w in (".database.", ".storage.", ".inmemory.")) else "external", "group": "cloud", "col": 5 + i // 5, "row": i % 5,
             "icon": sv["icon"], "summary": f"TODO: what {sv['label']} holds or does for this repo."}
         if sv.get("decl"):
             node["file"], node["lines"] = sv["decl"]["file"], sv["decl"]["lines"]

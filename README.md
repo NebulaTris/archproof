@@ -6,7 +6,7 @@
 
 <a href="LICENSE"><img alt="Open-source skill, MIT" src="https://img.shields.io/badge/open--source_skill-MIT-e8855a?style=for-the-badge&labelColor=0e0e18"></a>
 <a href="https://agentskills.io"><img alt="Agent Skills format" src="https://img.shields.io/badge/agent_skills-SKILL.md-5dcaa5?style=for-the-badge&labelColor=0e0e18"></a>
-<a href="#03--six-diagrams-one-proven-model"><img alt="6 diagram types" src="https://img.shields.io/badge/diagram_types-6-7f77dd?style=for-the-badge&labelColor=0e0e18"></a>
+<a href="#03--seven-diagrams-one-proven-model"><img alt="7 diagram types" src="https://img.shields.io/badge/diagram_types-7-7f77dd?style=for-the-badge&labelColor=0e0e18"></a>
 <a href="#07--export-anywhere"><img alt="Exports to Figma, Mermaid, Excalidraw, Diagrams" src="https://img.shields.io/badge/export-figma_·_mermaid_·_excalidraw_·_diagrams-6fa8dd?style=for-the-badge&labelColor=0e0e18"></a>
 <img alt="Works offline" src="https://img.shields.io/badge/works-offline-f5c842?style=for-the-badge&labelColor=0e0e18">
 
@@ -16,7 +16,7 @@
 
 <br>
 
-[**quick start**](#00--three-steps-then-it-explains-itself) · [how it works](#01--how-it-works-in-one-picture) · [see it explain](#02--it-shows-what-happens-not-just-boxes) · [6 diagrams](#03--six-diagrams-one-proven-model) · [your brand](#04--dark-light-or-your-brand) · [import](#05--bring-the-diagram-you-already-have) · [cloud icons](#06--cloud-with-real-logos) · [export](#07--export-anywhere) · [every agent](#08--install-in-any-agent)
+[**quick start**](#00--three-steps-then-it-explains-itself) · [how it works](#01--how-it-works-in-one-picture) · [see it explain](#02--it-shows-what-happens-not-just-boxes) · [7 diagrams](#03--seven-diagrams-one-proven-model) · [your brand](#04--dark-light-or-your-brand) · [import](#05--bring-the-diagram-you-already-have) · [cloud icons](#06--cloud-with-real-logos) · [export](#07--export-anywhere) · [every agent](#08--install-in-any-agent)
 
 <br>
 
@@ -26,7 +26,7 @@
 
 <br>
 
-<img src="docs/demo.gif" alt="Archproof on notebox: the map builds itself, a connection shows the code that proves it, a flow plays and explains each step, the six diagram types, drilling down to a function, themes and the export menu" width="100%">
+<img src="docs/demo.gif" alt="Archproof on notebox: the map builds itself, a connection shows the code that proves it, a flow plays and explains each step, the seven diagram types, drilling down to a function, themes, the export menu, then the photoshare example with AWS logos, its Diagrams icon-card view and the Diagrams code export" width="100%">
 
 <sub>The demo maps <a href="examples/notebox">notebox</a>, a tiny note app written for this repo. Download <a href="examples/notebox/notebox.archproof.html"><code>notebox.archproof.html</code></a> and open it to try every feature.</sub>
 
@@ -184,7 +184,7 @@ Four levels: system → components → classes → a single function, with its s
 
 <br>
 
-## 03 · six diagrams, *one proven model*
+## 03 · seven diagrams, *one proven model*
 
 Press **`D`** (or the **Diagram** button) to see the same architecture another way. Every type is drawn from the same evidence-checked boxes, arrows and flows, so none of them can drift from the code. Each one animates in and exports as PNG, SVG and Figma layers.
 
@@ -198,6 +198,9 @@ Press **`D`** (or the **Diagram** button) to see the same architecture another w
 <td width="33%" align="center"><img src="docs/img/type-layers.jpg" alt="Layer stack"><br><b>Layer stack</b><br><sub>groups as layers, with calls out</sub></td>
 <td width="33%" align="center"><img src="docs/img/type-matrix.jpg" alt="Dependency matrix"><br><b>Dependency matrix</b><br><sub>who calls whom; hover a cell for proof</sub></td>
 <td width="33%" align="center"><img src="docs/img/type-tree.jpg" alt="Tree of every level"><br><b>Tree</b><br><sub>every level, system to function</sub></td>
+</tr>
+<tr>
+<td colspan="3" align="center"><img src="docs/img/type-icons.jpg" alt="Diagrams (icons) view of the photoshare example: each box an icon card, with Python, JavaScript, Lambda, S3, SQS, SNS, DynamoDB and ElastiCache icons, groups as clusters" width="66%"><br><b>Diagrams (icons)</b><br><sub>icon cards, groups as clusters, the way <a href="https://diagrams.mingrammer.com">diagrams.mingrammer.com</a> draws architecture; export it as Diagrams code (<a href="#06--cloud-with-real-logos">cloud, with real logos</a>)</sub></td>
 </tr>
 </table>
 
@@ -324,7 +327,7 @@ When the code talks to a cloud service or a datastore, the map says so with that
 - **in the code:** `boto3.client("s3")`, `@aws-sdk/client-sqs`, `aws-sdk-go-v2/service/dynamodb`, and clients for Redis, PostgreSQL, MySQL, MongoDB, Kafka, RabbitMQ, Elasticsearch, Google Cloud Storage, Pub/Sub, BigQuery, Firestore, Azure Blob Storage, Service Bus and Cosmos DB, each with the line that calls it;
 - **in the infrastructure:** Terraform `resource` blocks for AWS, Google Cloud and Azure, and `image:` lines in docker-compose. A service the code uses is then proven twice, and a Lambda whose `handler` points at a file in the repo puts the Lambda icon on that file's box.
 
-The icons are the ones [Diagrams](https://diagrams.mingrammer.com) uses (`aws.storage.S3`, `gcp.analytics.Pubsub`, `onprem.inmemory.Redis`…), and any box can name one with an `icon` field. With `pip install diagrams`, the build embeds the logos from that package; without it, boxes keep a plain glyph and the provider's name. Each logo sits on a small light tile, so it reads on every theme, including your DESIGN.md.
+The icons are the ones [Diagrams](https://diagrams.mingrammer.com) uses (`aws.storage.S3`, `gcp.analytics.Pubsub`, `onprem.inmemory.Redis`…), and any box can name one with an `icon` field. With `pip install diagrams`, the build embeds the logos from that package; without it, boxes keep a plain glyph and the provider's name. Each logo sits on a small light tile, so it reads on every theme, including your DESIGN.md. Press **`D`** for the **Diagrams (icons)** view: every box as an icon card, the way Diagrams draws it, right in the page.
 
 <table>
 <tr>
@@ -496,7 +499,7 @@ Every diagram type, export and import is drawn from this one checked model.
 
 <details><summary><b>Which languages?</b></summary><br>The scaffold reads Python, JavaScript/TypeScript and Go. Any other language works too: the agent writes the structure by hand, and everything else (validation, coverage, diagrams, exports) works the same.<br><br></details>
 
-<details><summary><b>Why six diagram types and not dozens?</b></summary><br>Tools that draw from a prompt can show anything, including things that aren't true. Archproof only offers types it can derive from the code-checked model, so each one stays honest. More will come the same way.<br><br></details>
+<details><summary><b>Why seven diagram types and not dozens?</b></summary><br>Tools that draw from a prompt can show anything, including things that aren't true. Archproof only offers types it can derive from the code-checked model, so each one stays honest. More will come the same way.<br><br></details>
 
 <details><summary><b>No browser on the machine?</b></summary><br>The page still builds. Only the automatic layout check and untangling are skipped, and the agent says so.<br><br></details>
 

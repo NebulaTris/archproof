@@ -1,7 +1,7 @@
 {
   "name": "archproof",
   "version": "1.0.0",
-  "description": "Architecture diagrams that can't lie: maps any repo into one interactive HTML map, system to function, with every connection proven by code, animated flows, sequence/swimlane/layer/matrix/tree views, drift check, brand themes and PNG/SVG/Excalidraw/Mermaid/Figma export.",
+  "description": "Architecture diagrams that can't lie: maps any repo into one interactive HTML map, system to function, with every connection proven by code, animated flows, sequence/swimlane/layer/matrix/tree/icon-card views, cloud provider icons, drift check, brand themes and PNG/SVG/Excalidraw/Mermaid/Figma/Diagrams-as-code export.",
   "author": {
     "name": "NebulaTris",
     "url": "https://nebulatris.co"
