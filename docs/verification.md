@@ -98,3 +98,14 @@ Every factual claim in the [README](../README.md), where it appears, and the che
 | Scaffold reads Python, JavaScript/TypeScript and Go | Use it · FAQ | `scaffold.py` readers for `.py`, `.js/.jsx/.mjs/.cjs/.ts/.tsx`, `.go` | ✅ |
 | `SKILL.md` is about 1,500 words | Open-weight models | 1,538 words | ✅ |
 | Open-weight models | Open-weight models | Only with a stand-in OpenAI-compatible server (Pi and Codex sent the skill to it); not run end to end with a real open-weight model | Partly (said in README) |
+
+## Cloud icons and Diagrams export
+
+| Claim | How it was checked |
+|---|---|
+| The scaffold finds cloud services in the code, each with the line that proves it | `scaffold.py` on `examples/photoshare` found S3 (`storage.py:6`), SQS and SNS (`jobs.py:8-9`), DynamoDB (`catalog.py:9`) and Redis (`catalog.py:5`); `cloud.py` found nothing in notebox, nanoGPT and itsdangerous, which use no services, and Redis in Express only where its `examples/search` and `examples/online` call `require('redis')` |
+| Terraform and docker-compose declarations prove the same boxes | photoshare's `infra/main.tf` blocks became each AWS box's `file`/`lines`; Redis in the code plus `aws_elasticache_cluster` became one ElastiCache box; the Lambda's `handler = "lambda.handler.handler"` put the Lambda icon on `lambda/handler.py` |
+| Every icon name in the catalogue is a real Diagrams node | all 61 names in `cloud.py` resolve to a class and a PNG in `diagrams` 0.25.1 |
+| Logos come from the installed Diagrams package; without it the map shows glyphs | built photoshare with and without `diagrams` installed (a clean venv): logos embedded in one, plain glyphs and a provider tag in the other, no page errors |
+| Logos show on every theme and in PNG, SVG and Figma exports | photoshare screenshots in Midnight, Daylight and the NebulaTris brand; the PNG and SVG downloads and `figmaSVG()` contain the images |
+| Diagrams export, from the page and from `export.py`, runs and renders | the page's "Diagrams" and "every level" downloads and `export.py --diagrams --render` were run with `diagrams` 0.25.1 and Graphviz on notebox and photoshare, in Midnight and the NebulaTris brand |

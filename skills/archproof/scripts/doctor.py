@@ -2,7 +2,8 @@
 
 Usage: python3 doctor.py
 
-Checks python (3.8+), git, a Chromium-family browser for the layout steps, and that
+Checks python (3.8+), git, a Chromium-family browser for the layout steps, the optional
+diagrams package (provider logos) and Graphviz (rendering the Diagrams export), and that
 ~/.archproof/maps is writable; lists every agent skills folder that holds a copy of the skill.
 Exit code 0 when everything needed is there (a missing browser is only a warning).
 """
@@ -39,6 +40,14 @@ def main():
     except Exception:  # noqa: BLE001
         br = None
     print(f"{'✓' if br else '!'} browser {br or 'not found: maps still build, layout checks are skipped (set ARCHPROOF_BROWSER)'}")
+    try:
+        import cloud
+        dg = cloud.diagrams_installed()
+    except Exception:  # noqa: BLE001
+        dg = False
+    dot = shutil.which("dot")
+    print(f"{'✓' if dg else '·'} diagrams {'installed: cloud boxes show provider logos' if dg else 'not installed (optional): pip install diagrams for provider logos'}")
+    print(f"{'✓' if dot else '·'} graphviz {dot or 'not found (optional): needed only to render the Diagrams export'}")
     maps = Path.home() / ".archproof" / "maps"
     try:
         maps.mkdir(parents=True, exist_ok=True)

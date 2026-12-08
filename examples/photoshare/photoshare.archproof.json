@@ -1,0 +1,900 @@
+{
+ "repo": {
+  "name": "photoshare",
+  "tagline": "upload photos, get thumbnails: a tiny AWS app (Archproof demo)",
+  "path": ".",
+  "commit": "266f65d53bbd0afe6e06b04e520b26a9ea0018c8",
+  "sourceBase": "",
+  "sourceStyle": ""
+ },
+ "legend": [
+  {
+   "kind": "use",
+   "label": "imports / calls",
+   "color": "flow"
+  },
+  {
+   "kind": "lib",
+   "label": "uses a library",
+   "color": "t1"
+  }
+ ],
+ "root": "system",
+ "tour": [
+  {
+   "view": "system",
+   "title": "photoshare at a glance",
+   "text": "An upload API and a thumbnail worker on AWS: S3 for photos, SQS for jobs, DynamoDB for records, SNS for ready events.",
+   "node": "repo"
+  },
+  {
+   "view": "comp",
+   "title": "Inside, with real AWS icons",
+   "text": "Each AWS box is proven by the line of code that calls it, and by its Terraform declaration."
+  }
+ ],
+ "views": {
+  "system": {
+   "type": "map",
+   "level": 1,
+   "title": "photoshare",
+   "subtitle": "an upload API, a thumbnail worker and the AWS services they use",
+   "parent": null,
+   "groups": [
+    {
+     "id": "people",
+     "label": "Users",
+     "sub": "people with photos",
+     "color": "acc"
+    },
+    {
+     "id": "repo",
+     "label": "The repo",
+     "sub": "10 source files",
+     "color": "flow"
+    },
+    {
+     "id": "outside",
+     "label": "Outside",
+     "sub": "services and libraries",
+     "color": "hi"
+    }
+   ],
+   "nodes": [
+    {
+     "id": "user",
+     "label": "Someone with photos",
+     "shape": "actor",
+     "group": "people",
+     "col": 0,
+     "row": 1,
+     "summary": "Uploads a photo from the web page and waits for its thumbnails."
+    },
+    {
+     "id": "repo",
+     "label": "photoshare",
+     "sub": "API + worker",
+     "shape": "hub",
+     "group": "repo",
+     "col": 2,
+     "row": 1,
+     "opens": "comp",
+     "summary": "An HTTP API that takes uploads, a worker that makes thumbnails, and a Lambda that turns S3 uploads into jobs."
+    },
+    {
+     "id": "x-redis",
+     "label": "ElastiCache",
+     "sub": "AWS",
+     "shape": "external",
+     "group": "outside",
+     "col": 4,
+     "row": 0,
+     "icon": "aws.database.ElasticacheForRedis",
+     "summary": "Caches photo records for a minute so repeat reads skip DynamoDB.",
+     "file": "infra/main.tf",
+     "lines": "27-32"
+    },
+    {
+     "id": "x-dynamodb",
+     "label": "DynamoDB",
+     "sub": "AWS",
+     "shape": "external",
+     "group": "outside",
+     "col": 4,
+     "row": 1,
+     "icon": "aws.database.Dynamodb",
+     "summary": "One record per photo: owner, original, thumbnails, status.",
+     "file": "infra/main.tf",
+     "lines": "13-21"
+    },
+    {
+     "id": "x-sqs",
+     "label": "Amazon SQS",
+     "sub": "AWS",
+     "shape": "external",
+     "group": "outside",
+     "col": 4,
+     "row": 2,
+     "icon": "aws.integration.SQS",
+     "summary": "The queue of thumbnail jobs between the API and the worker.",
+     "file": "infra/main.tf",
+     "lines": "8-11"
+    },
+    {
+     "id": "x-sns",
+     "label": "Amazon SNS",
+     "sub": "AWS",
+     "shape": "external",
+     "group": "outside",
+     "col": 4,
+     "row": 3,
+     "icon": "aws.integration.SNS",
+     "summary": "Announces each photo once its thumbnails are ready.",
+     "file": "infra/main.tf",
+     "lines": "23-25"
+    },
+    {
+     "id": "x-s3",
+     "label": "Amazon S3",
+     "sub": "AWS",
+     "shape": "external",
+     "group": "outside",
+     "col": 4,
+     "row": 4,
+     "icon": "aws.storage.S3",
+     "summary": "Holds the original photos and every thumbnail.",
+     "file": "infra/main.tf",
+     "lines": "4-6"
+    }
+   ],
+   "edges": [
+    {
+     "from": "user",
+     "to": "repo",
+     "label": "uploads, then polls",
+     "kind": "use"
+    },
+    {
+     "from": "repo",
+     "to": "x-redis",
+     "label": "cache",
+     "kind": "lib",
+     "evidence": {
+      "file": "photoshare/catalog.py",
+      "lines": "5",
+      "match": "import redis"
+     }
+    },
+    {
+     "from": "repo",
+     "to": "x-dynamodb",
+     "label": "records",
+     "kind": "lib",
+     "evidence": {
+      "file": "photoshare/catalog.py",
+      "lines": "9",
+      "match": "table = boto3.resource(\"dynamodb\").Table(config.TABLE)"
+     }
+    },
+    {
+     "from": "repo",
+     "to": "x-sqs",
+     "label": "jobs",
+     "kind": "lib",
+     "evidence": {
+      "file": "photoshare/jobs.py",
+      "lines": "8",
+      "match": "sqs = boto3.client(\"sqs\")"
+     }
+    },
+    {
+     "from": "repo",
+     "to": "x-sns",
+     "label": "ready events",
+     "kind": "lib",
+     "evidence": {
+      "file": "photoshare/jobs.py",
+      "lines": "9",
+      "match": "sns = boto3.client(\"sns\")"
+     }
+    },
+    {
+     "from": "repo",
+     "to": "x-s3",
+     "label": "photos",
+     "kind": "lib",
+     "evidence": {
+      "file": "photoshare/storage.py",
+      "lines": "6",
+      "match": "s3 = boto3.client(\"s3\")"
+     }
+    }
+   ],
+   "flows": [
+    {
+     "id": "use",
+     "name": "Share a photo",
+     "description": "From upload to thumbnails, at a glance.",
+     "steps": [
+      {
+       "edge": 0,
+       "note": "Someone uploads a photo from the web page; the API answers at once with an id."
+      },
+      {
+       "edge": 5,
+       "note": "The original goes to S3."
+      },
+      {
+       "edge": 2,
+       "note": "A record goes to DynamoDB, marked processing."
+      },
+      {
+       "edge": 3,
+       "note": "A thumbnail job goes onto the SQS queue."
+      },
+      {
+       "edge": 4,
+       "note": "When the worker is done, SNS announces the photo is ready."
+      }
+     ]
+    }
+   ]
+  },
+  "comp": {
+   "type": "map",
+   "level": 2,
+   "title": "Inside photoshare",
+   "subtitle": "front doors, the core, and the AWS services behind them",
+   "parent": "system",
+   "groups": [
+    {
+     "id": "entry",
+     "label": "Front doors",
+     "sub": "where work comes in",
+     "color": "flow"
+    },
+    {
+     "id": "core",
+     "label": "Core",
+     "sub": "records, jobs, files",
+     "color": "t1"
+    },
+    {
+     "id": "cloud",
+     "label": "Cloud & services",
+     "sub": "proven by the code that calls them",
+     "color": "t2"
+    }
+   ],
+   "nodes": [
+    {
+     "id": "handler",
+     "label": "handler.py",
+     "sub": "runs as AWS Lambda",
+     "shape": "box",
+     "group": "entry",
+     "col": 0,
+     "row": 1,
+     "summary": "A Lambda that turns each S3 upload under raw/ into a thumbnail job.",
+     "file": "lambda/handler.py",
+     "icon": "aws.compute.Lambda"
+    },
+    {
+     "id": "api",
+     "label": "api.py",
+     "sub": "POST /photos · GET",
+     "shape": "box",
+     "group": "entry",
+     "col": 1,
+     "row": 1,
+     "summary": "The HTTP API: stores an upload, records it and queues a thumbnail job; GET returns the record with links.",
+     "file": "photoshare/api.py",
+     "opens": "c-api"
+    },
+    {
+     "id": "catalog",
+     "label": "catalog.py",
+     "sub": "records + cache",
+     "shape": "box",
+     "group": "core",
+     "col": 2,
+     "row": 1,
+     "summary": "Photo records in DynamoDB, with a 60-second Redis cache in front for reads.",
+     "file": "photoshare/catalog.py",
+     "opens": "c-catalog"
+    },
+    {
+     "id": "config",
+     "label": "config.py",
+     "sub": "env settings",
+     "shape": "box",
+     "group": "core",
+     "col": 2,
+     "row": 2,
+     "summary": "Bucket, table, queue, topic and Redis settings, read from the environment.",
+     "file": "photoshare/config.py"
+    },
+    {
+     "id": "jobs",
+     "label": "jobs.py",
+     "sub": "SQS + SNS",
+     "shape": "box",
+     "group": "core",
+     "col": 2,
+     "row": 0,
+     "summary": "Sends, receives and deletes SQS jobs, and publishes the ready event to SNS.",
+     "file": "photoshare/jobs.py",
+     "opens": "c-jobs"
+    },
+    {
+     "id": "storage",
+     "label": "storage.py",
+     "sub": "S3 originals + thumbs",
+     "shape": "box",
+     "group": "core",
+     "col": 2,
+     "row": 3,
+     "summary": "Puts and gets photo bytes in S3 and makes presigned links.",
+     "file": "photoshare/storage.py"
+    },
+    {
+     "id": "thumbs",
+     "label": "thumbs.py",
+     "sub": "sizing",
+     "shape": "box",
+     "group": "core",
+     "col": 2,
+     "row": 4,
+     "summary": "Works out thumbnail sizes: keeps the aspect ratio, never upscales.",
+     "file": "photoshare/thumbs.py"
+    },
+    {
+     "id": "worker",
+     "label": "worker.py",
+     "sub": "makes thumbnails",
+     "shape": "box",
+     "group": "entry",
+     "col": 1,
+     "row": 3,
+     "summary": "Takes jobs off the queue, writes thumbnails to S3, marks the photo ready and announces it.",
+     "file": "photoshare/worker.py"
+    },
+    {
+     "id": "app",
+     "label": "app.js",
+     "sub": "upload page",
+     "shape": "box",
+     "group": "entry",
+     "col": 0,
+     "row": 2,
+     "summary": "The upload page: sends the file, then polls until the thumbnails exist.",
+     "file": "web/app.js"
+    },
+    {
+     "id": "svc-redis",
+     "label": "ElastiCache",
+     "sub": "AWS",
+     "shape": "store",
+     "group": "cloud",
+     "col": 3,
+     "row": 1,
+     "icon": "aws.database.ElasticacheForRedis",
+     "summary": "ElastiCache Redis (declared in Terraform) caches photo records for 60 seconds.",
+     "file": "infra/main.tf",
+     "lines": "27-32"
+    },
+    {
+     "id": "svc-dynamodb",
+     "label": "DynamoDB",
+     "sub": "AWS",
+     "shape": "store",
+     "group": "cloud",
+     "col": 4,
+     "row": 3,
+     "icon": "aws.database.Dynamodb",
+     "summary": "The photos table: one item per photo, keyed by id.",
+     "file": "infra/main.tf",
+     "lines": "13-21"
+    },
+    {
+     "id": "svc-sqs",
+     "label": "Amazon SQS",
+     "sub": "AWS",
+     "shape": "external",
+     "group": "cloud",
+     "col": 4,
+     "row": 2,
+     "icon": "aws.integration.SQS",
+     "summary": "The thumbnail job queue.",
+     "file": "infra/main.tf",
+     "lines": "8-11"
+    },
+    {
+     "id": "svc-sns",
+     "label": "Amazon SNS",
+     "sub": "AWS",
+     "shape": "external",
+     "group": "cloud",
+     "col": 4,
+     "row": 1,
+     "icon": "aws.integration.SNS",
+     "summary": "The photoshare-ready topic.",
+     "file": "infra/main.tf",
+     "lines": "23-25"
+    },
+    {
+     "id": "svc-s3",
+     "label": "Amazon S3",
+     "sub": "AWS",
+     "shape": "store",
+     "group": "cloud",
+     "col": 3,
+     "row": 3,
+     "icon": "aws.storage.S3",
+     "summary": "The uploads bucket: raw/ originals and thumbs/ thumbnails.",
+     "file": "infra/main.tf",
+     "lines": "4-6"
+    }
+   ],
+   "edges": [
+    {
+     "from": "handler",
+     "to": "jobs",
+     "label": "enqueue",
+     "kind": "use",
+     "evidence": {
+      "file": "lambda/handler.py",
+      "lines": "2",
+      "match": "from photoshare import jobs"
+     }
+    },
+    {
+     "from": "api",
+     "to": "catalog",
+     "label": "add · get",
+     "kind": "use",
+     "evidence": {
+      "file": "photoshare/api.py",
+      "lines": "6",
+      "match": "from photoshare import catalog, jobs, storage"
+     }
+    },
+    {
+     "from": "api",
+     "to": "jobs",
+     "label": "enqueue",
+     "kind": "use",
+     "evidence": {
+      "file": "photoshare/api.py",
+      "lines": "6",
+      "match": "from photoshare import catalog, jobs, storage"
+     }
+    },
+    {
+     "from": "api",
+     "to": "storage",
+     "label": "put original",
+     "kind": "use",
+     "evidence": {
+      "file": "photoshare/api.py",
+      "lines": "6",
+      "match": "from photoshare import catalog, jobs, storage"
+     }
+    },
+    {
+     "from": "catalog",
+     "to": "config",
+     "label": "TABLE · REDIS_URL",
+     "kind": "use",
+     "evidence": {
+      "file": "photoshare/catalog.py",
+      "lines": "7",
+      "match": "from photoshare import config"
+     }
+    },
+    {
+     "from": "jobs",
+     "to": "config",
+     "label": "QUEUE_URL · TOPIC_ARN",
+     "kind": "use",
+     "evidence": {
+      "file": "photoshare/jobs.py",
+      "lines": "6",
+      "match": "from photoshare import config"
+     }
+    },
+    {
+     "from": "storage",
+     "to": "config",
+     "label": "BUCKET",
+     "kind": "use",
+     "evidence": {
+      "file": "photoshare/storage.py",
+      "lines": "4",
+      "match": "from photoshare import config"
+     }
+    },
+    {
+     "from": "worker",
+     "to": "catalog",
+     "label": "set_thumbs",
+     "kind": "use",
+     "evidence": {
+      "file": "photoshare/worker.py",
+      "lines": "2",
+      "match": "from photoshare import catalog, config, jobs, storage, thumbs"
+     }
+    },
+    {
+     "from": "worker",
+     "to": "config",
+     "label": "THUMB_SIZES",
+     "kind": "use",
+     "evidence": {
+      "file": "photoshare/worker.py",
+      "lines": "2",
+      "match": "from photoshare import catalog, config, jobs, storage, thumbs"
+     }
+    },
+    {
+     "from": "worker",
+     "to": "jobs",
+     "label": "receive · announce",
+     "kind": "use",
+     "evidence": {
+      "file": "photoshare/worker.py",
+      "lines": "2",
+      "match": "from photoshare import catalog, config, jobs, storage, thumbs"
+     }
+    },
+    {
+     "from": "worker",
+     "to": "storage",
+     "label": "get · put thumb",
+     "kind": "use",
+     "evidence": {
+      "file": "photoshare/worker.py",
+      "lines": "2",
+      "match": "from photoshare import catalog, config, jobs, storage, thumbs"
+     }
+    },
+    {
+     "from": "worker",
+     "to": "thumbs",
+     "label": "plan",
+     "kind": "use",
+     "evidence": {
+      "file": "photoshare/worker.py",
+      "lines": "2",
+      "match": "from photoshare import catalog, config, jobs, storage, thumbs"
+     }
+    },
+    {
+     "from": "catalog",
+     "to": "svc-redis",
+     "label": "cache get / setex",
+     "kind": "lib",
+     "evidence": {
+      "file": "photoshare/catalog.py",
+      "lines": "5",
+      "match": "import redis"
+     }
+    },
+    {
+     "from": "catalog",
+     "to": "svc-dynamodb",
+     "label": "put · get · update item",
+     "kind": "lib",
+     "evidence": {
+      "file": "photoshare/catalog.py",
+      "lines": "9",
+      "match": "table = boto3.resource(\"dynamodb\").Table(config.TABLE)"
+     }
+    },
+    {
+     "from": "jobs",
+     "to": "svc-sqs",
+     "label": "send · receive · delete",
+     "kind": "lib",
+     "evidence": {
+      "file": "photoshare/jobs.py",
+      "lines": "8",
+      "match": "sqs = boto3.client(\"sqs\")"
+     }
+    },
+    {
+     "from": "jobs",
+     "to": "svc-sns",
+     "label": "publish ready",
+     "kind": "lib",
+     "evidence": {
+      "file": "photoshare/jobs.py",
+      "lines": "9",
+      "match": "sns = boto3.client(\"sns\")"
+     }
+    },
+    {
+     "from": "storage",
+     "to": "svc-s3",
+     "label": "put · get object",
+     "kind": "lib",
+     "evidence": {
+      "file": "photoshare/storage.py",
+      "lines": "6",
+      "match": "s3 = boto3.client(\"s3\")"
+     }
+    },
+    {
+     "from": "app",
+     "to": "api",
+     "label": "POST /photos",
+     "kind": "use",
+     "evidence": {
+      "file": "web/app.js",
+      "lines": "5",
+      "match": "const res = await fetch('/photos', { method: 'POST', body: file, headers: { 'Content-Type': file.type } });"
+     }
+    }
+   ],
+   "flows": [
+    {
+     "id": "upload",
+     "name": "Upload a photo",
+     "description": "From the upload page to a queued job.",
+     "steps": [
+      {
+       "edge": 17,
+       "note": "The page POSTs the file to /photos."
+      },
+      {
+       "edge": 3,
+       "note": "The API hands the bytes to storage.put_original."
+      },
+      {
+       "edge": 16,
+       "note": "The original lands in S3 under raw/<id>."
+      },
+      {
+       "edge": 1,
+       "note": "catalog.add writes the record, status processing."
+      },
+      {
+       "edge": 13,
+       "note": "The record goes into the DynamoDB table."
+      },
+      {
+       "edge": 2,
+       "note": "jobs.enqueue queues a thumbnail job."
+      },
+      {
+       "edge": 14,
+       "note": "The job is an SQS message; the API answers 202."
+      }
+     ]
+    },
+    {
+     "id": "thumbs",
+     "name": "Make thumbnails",
+     "description": "The worker turns a job into thumbnails.",
+     "steps": [
+      {
+       "edge": 9,
+       "note": "The worker long-polls jobs.receive."
+      },
+      {
+       "edge": 14,
+       "note": "SQS hands over up to five jobs."
+      },
+      {
+       "edge": 10,
+       "note": "It reads the original and writes each thumbnail."
+      },
+      {
+       "edge": 16,
+       "note": "Thumbnails land in S3 under thumbs/<size>/."
+      },
+      {
+       "edge": 7,
+       "note": "catalog.set_thumbs marks the photo ready."
+      },
+      {
+       "edge": 12,
+       "note": "The cached copy is dropped so the next read is fresh."
+      },
+      {
+       "edge": 15,
+       "note": "jobs.announce publishes the ready event."
+      }
+     ]
+    },
+    {
+     "id": "lambda",
+     "name": "S3 upload → job (Lambda)",
+     "description": "The serverless path into the same queue.",
+     "steps": [
+      {
+       "edge": 0,
+       "note": "For each raw/ upload in the S3 event, the Lambda calls jobs.enqueue."
+      },
+      {
+       "edge": 14,
+       "note": "Same queue, same worker."
+      }
+     ]
+    }
+   ]
+  },
+  "c-api": {
+   "type": "map",
+   "level": 3,
+   "title": "api.py",
+   "subtitle": "the HTTP handler",
+   "parent": "comp",
+   "groups": [
+    {
+     "id": "g",
+     "label": "api.py",
+     "sub": "largest definitions",
+     "color": "t3"
+    }
+   ],
+   "nodes": [
+    {
+     "id": "handler-0",
+     "label": "Handler",
+     "shape": "class",
+     "group": "g",
+     "col": 0,
+     "row": 0,
+     "file": "photoshare/api.py",
+     "lines": "9-34",
+     "summary": "POST stores, records and queues an upload; GET returns a record with presigned links.",
+     "members": [
+      {
+       "name": "do_POST()"
+      },
+      {
+       "name": "do_GET()"
+      },
+      {
+       "name": "_send()"
+      }
+     ]
+    },
+    {
+     "id": "serve-1",
+     "label": "serve",
+     "shape": "box",
+     "group": "g",
+     "col": 2,
+     "row": 0,
+     "file": "photoshare/api.py",
+     "lines": "37-38",
+     "summary": "Starts the threaded HTTP server.",
+     "sub": "api.py:37"
+    }
+   ],
+   "edges": []
+  },
+  "c-catalog": {
+   "type": "map",
+   "level": 3,
+   "title": "catalog.py",
+   "subtitle": "photo records",
+   "parent": "comp",
+   "groups": [
+    {
+     "id": "g",
+     "label": "catalog.py",
+     "sub": "largest definitions",
+     "color": "t3"
+    }
+   ],
+   "nodes": [
+    {
+     "id": "get-0",
+     "label": "get",
+     "shape": "box",
+     "group": "g",
+     "col": 0,
+     "row": 0,
+     "file": "photoshare/catalog.py",
+     "lines": "19-26",
+     "summary": "Reads a record, from Redis when cached, else DynamoDB.",
+     "sub": "catalog.py:19"
+    },
+    {
+     "id": "set_thumbs-1",
+     "label": "set_thumbs",
+     "shape": "box",
+     "group": "g",
+     "col": 2,
+     "row": 0,
+     "file": "photoshare/catalog.py",
+     "lines": "29-36",
+     "summary": "Saves thumbnail keys, sets status ready, drops the cache entry.",
+     "sub": "catalog.py:29"
+    },
+    {
+     "id": "add-2",
+     "label": "add",
+     "shape": "box",
+     "group": "g",
+     "col": 4,
+     "row": 0,
+     "file": "photoshare/catalog.py",
+     "lines": "13-16",
+     "summary": "Writes a new record with status processing.",
+     "sub": "catalog.py:13"
+    }
+   ],
+   "edges": []
+  },
+  "c-jobs": {
+   "type": "map",
+   "level": 3,
+   "title": "jobs.py",
+   "subtitle": "the queue and the topic",
+   "parent": "comp",
+   "groups": [
+    {
+     "id": "g",
+     "label": "jobs.py",
+     "sub": "largest definitions",
+     "color": "t3"
+    }
+   ],
+   "nodes": [
+    {
+     "id": "receive-0",
+     "label": "receive",
+     "shape": "box",
+     "group": "g",
+     "col": 0,
+     "row": 0,
+     "file": "photoshare/jobs.py",
+     "lines": "16-19",
+     "summary": "Long-polls SQS and yields (photo id, receipt).",
+     "sub": "jobs.py:16"
+    },
+    {
+     "id": "enqueue-1",
+     "label": "enqueue",
+     "shape": "box",
+     "group": "g",
+     "col": 2,
+     "row": 0,
+     "file": "photoshare/jobs.py",
+     "lines": "12-13",
+     "summary": "Sends one job message.",
+     "sub": "jobs.py:12"
+    },
+    {
+     "id": "done-2",
+     "label": "done",
+     "shape": "box",
+     "group": "g",
+     "col": 4,
+     "row": 0,
+     "file": "photoshare/jobs.py",
+     "lines": "22-23",
+     "summary": "Deletes a finished job.",
+     "sub": "jobs.py:22"
+    },
+    {
+     "id": "announce-3",
+     "label": "announce",
+     "shape": "box",
+     "group": "g",
+     "col": 0,
+     "row": 1,
+     "file": "photoshare/jobs.py",
+     "lines": "26-27",
+     "summary": "Publishes the ready event to SNS.",
+     "sub": "jobs.py:26"
+    }
+   ],
+   "edges": []
+  }
+ }
+}

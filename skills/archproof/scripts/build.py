@@ -16,6 +16,8 @@ import sys
 import tempfile
 
 HERE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import cloud  # noqa: E402  (provider logos from the Diagrams package, when it's installed)
 
 
 def fail(error_type, message):
@@ -53,6 +55,16 @@ def main():
 
     tpl = (HERE.parent / "assets" / "template.html").read_text()
     # "</" inside the JSON would close the <script> block early.
+    # Provider logos: read from the Diagrams package's own icon files when it's installed
+    # (Archproof ships none); without it the page draws a plain glyph and the provider's name.
+    used = {n["icon"] for v in model.get("views", {}).values() for n in v.get("nodes", []) if n.get("icon")}
+    if used:
+        data = cloud.icon_data(used)
+        model = {**model, "iconData": data}
+        if not data:
+            print("build: no provider logos embedded (pip install diagrams to show them); plain glyphs instead")
+        elif len(data) < len(used):
+            print("build: no Diagrams icon for " + ", ".join(sorted(used - set(data))))
     blob = json.dumps(model, ensure_ascii=False).replace("</", "<\\/")
     title = html.escape(model["repo"]["name"]) + " · Archproof"
     page = tpl.replace("__MODEL__", blob).replace("<title>Archproof</title>", f"<title>{title}</title>")

@@ -26,6 +26,9 @@ import sys
 from collections import Counter
 from pathlib import Path, PurePosixPath
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import cloud  # noqa: E402  (services, infrastructure and their icons)
+
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from coverage import files as source_files  # noqa: E402
@@ -277,7 +280,28 @@ def main():
             elif kind == "lib":
                 libuse[(mod[f], hit)] += 1
                 libev.setdefault((mod[f], hit), {"file": f, "lines": str(line), "match": src[:120]})
-    libs = [l for l, _ in Counter(l for (_, l) in libuse.elements()).most_common(5)]
+    # cloud services the code talks to (boto3.client("s3"), import redis, ...) and what Terraform /
+    # docker-compose declare; a service replaces the generic library box it came from
+    services = cloud.detect_code(files, text)
+    infra = cloud.detect_infra(repo, lambda rel: False)
+    covered = set().union(*(s["packages"] for s in services.values())) if services else set()
+    libs = [l for l, _ in Counter(l for (_, l) in libuse.elements() if l not in covered).most_common(5)]
+    deployed = {}  # code file -> the infra declaration that runs it (a Lambda handler, say)
+    for k, s in list(services.items()):
+        for eq in cloud.EQUIVALENT.get(k, ()):
+            decl = next((r for r in infra if r["key"] == eq), None)
+            if decl:  # Redis in the code, ElastiCache in Terraform: one box, the cloud icon, proven twice
+                s.update(icon=decl["icon"], label=decl["label"], decl=decl)
+                infra = [r for r in infra if r is not decl]
+        same = [r for r in infra if r["key"] == k]  # e.g. a redis image in docker-compose for local runs
+        if same and not s.get("decl"):
+            s["decl"] = next((r for r in same if r["file"].endswith(".tf")), same[0])
+        infra = [r for r in infra if r not in same]
+    for r in list(infra):
+        code_file = cloud.handler_file(repo, r, set(files))
+        if code_file:
+            deployed[code_file] = r
+            infra.remove(r)
 
     # layout: modules nobody imports are entry points (left); the rest by dependency depth
     imported = {b for (_, b) in medges}
@@ -317,6 +341,18 @@ def main():
         node["file"] = m if m.endswith("/") or m == "other/" else m
         if m == "other/":
             node.pop("file")
+        runs = next((deployed[f] for f in files if mod[f] == m and f in deployed), None)
+        if runs:
+            node["icon"], node["sub"] = runs["icon"], f"runs as {runs['label']}"
+        comp_nodes.append(node)
+    svc_ids = {}
+    for i, (k, sv) in enumerate(list(services.items())[:5]):
+        svc_ids[k] = "svc-" + k
+        node = {"id": "svc-" + k, "label": sv["label"][:19], "sub": cloud.provider(sv["icon"]) or "service", "shape": "store" if any(
+            w in sv["icon"] for w in (".database.", ".storage.", ".inmemory.")) else "external", "group": "cloud", "col": 5, "row": i,
+            "icon": sv["icon"], "summary": f"TODO: what {sv['label']} holds or does for this repo."}
+        if sv.get("decl"):
+            node["file"], node["lines"] = sv["decl"]["file"], sv["decl"]["lines"]
         comp_nodes.append(node)
     for i, l in enumerate(libs):
         comp_nodes.append({"id": "lib-" + slug(l), "label": l[:19], "sub": "library", "shape": "external", "group": "libs",
@@ -326,9 +362,19 @@ def main():
     for (m, l), ev in sorted(libev.items()):
         if l in libs:
             comp_edges.append({"from": ids[m], "to": "lib-" + slug(l), "label": "uses", "kind": "lib", "evidence": ev})
+    for k, sv in services.items():
+        if k not in svc_ids:
+            continue
+        per_mod = {}
+        for f, ev in sorted(sv["uses"].items()):
+            per_mod.setdefault(mod[f], ev)
+        for m, ev in sorted(per_mod.items()):
+            comp_edges.append({"from": ids[m], "to": svc_ids[k], "label": "TODO: what it does with " + sv["label"][:20], "kind": "lib", "evidence": ev})
     groups = [{"id": "entry", "label": "Entry points", "sub": "nothing in the repo imports these", "color": "flow"}]
     if core:
         groups.append({"id": "core", "label": "Modules", "sub": "imported by the entry points", "color": "t1"})
+    if svc_ids:
+        groups.append({"id": "cloud", "label": "Cloud & services", "sub": "what the code talks to", "color": "t2"})
     if libs:
         groups.append({"id": "libs", "label": "Libraries", "sub": "outside the repo", "color": "hi"})
     first_flow = {"id": "main", "name": "TODO: the main path", "description": "TODO: one line",
@@ -359,18 +405,31 @@ def main():
         if n["id"] in opens:
             n["opens"] = opens[n["id"]]
 
+    outside_nodes, outside_edges = [], []
+    for k, sv in list(services.items())[:5]:
+        n = {"id": "x-" + k, "label": sv["label"][:19], "sub": cloud.provider(sv["icon"]) or "service", "shape": "external", "group": "outside",
+             "col": 4, "row": len(outside_nodes), "icon": sv["icon"], "summary": f"TODO: what {sv['label']} does for this repo."}
+        if sv.get("decl"):
+            n["file"], n["lines"] = sv["decl"]["file"], sv["decl"]["lines"]
+        outside_nodes.append(n)
+        outside_edges.append({"from": "repo", "to": "x-" + k, "label": "TODO", "kind": "lib", "evidence": next(iter(sorted(sv["uses"].items())))[1]})
+    for l in libs[:max(0, 5 - len(outside_nodes))]:
+        outside_nodes.append({"id": "x-" + slug(l), "label": l[:19], "shape": "external", "group": "outside", "col": 4, "row": len(outside_nodes),
+                              "summary": f"TODO: what {l} is used for."})
+        outside_edges.append({"from": "repo", "to": "x-" + slug(l), "label": "uses", "kind": "lib",
+                              "evidence": next(ev for (mm, ll), ev in libev.items() if ll == l)})
     system = {"type": "map", "level": 1, "title": info["name"], "subtitle": "TODO: what this repo is, in one line", "parent": None,
               "groups": [{"id": "people", "label": "Users", "sub": "TODO", "color": "acc"},
                          {"id": "repo", "label": "The repo", "sub": f"{len(files)} source files", "color": "flow"}] +
-                        ([{"id": "outside", "label": "Outside", "sub": "libraries and services", "color": "hi"}] if libs else []),
+                        ([{"id": "outside", "label": "Outside", "sub": "services and libraries", "color": "hi"}] if (libs or services) else []) +
+                        ([{"id": "infra", "label": "Infrastructure", "sub": "declared, not called from code", "color": "t2"}] if infra else []),
               "nodes": [{"id": "user", "label": "TODO: who uses it", "shape": "actor", "group": "people", "col": 0, "row": 1},
                         {"id": "repo", "label": info["name"][:19], "sub": "TODO", "shape": "hub", "group": "repo", "col": 2, "row": 1, "opens": "comp",
-                         "summary": "TODO: what the repo does."}] +
-                       [{"id": "x-" + slug(l), "label": l[:19], "shape": "external", "group": "outside", "col": 4, "row": i,
-                         "summary": f"TODO: what {l} is used for."} for i, l in enumerate(libs[:4])],
-              "edges": [{"from": "user", "to": "repo", "label": "TODO: how they use it", "kind": "use"}] +
-                       [{"from": "repo", "to": "x-" + slug(l), "label": "uses", "kind": "lib",
-                         "evidence": next(ev for (mm, ll), ev in libev.items() if ll == l)} for l in libs[:4]],
+                         "summary": "TODO: what the repo does."}] + outside_nodes +
+                       [{"id": "i-" + slug(r["key"] + "-" + r["name"]), "label": r["label"][:19], "sub": r["name"][:28], "shape": "external",
+                         "group": "infra", "col": 6, "row": i, "icon": r["icon"], "file": r["file"], "lines": r["lines"],
+                         "summary": f"TODO: what {r['label']} '{r['name']}' is for."} for i, r in enumerate(infra[:5])],
+              "edges": [{"from": "user", "to": "repo", "label": "TODO: how they use it", "kind": "use"}] + outside_edges,
               "flows": [{"id": "use", "name": "TODO: the main use", "description": "TODO", "steps": [{"edge": 0, "note": "TODO"}]}]}
     model = {
         "repo": {"name": info["name"], "tagline": "TODO: one line", "path": info["path"], "commit": info["commit"],
@@ -385,7 +444,9 @@ def main():
     out.write_text(json.dumps(model, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     todo = json.dumps(model).count("TODO")
     print(f"scaffold: wrote {out}")
-    print(f"  {len(files)} source files → {len(mods)} modules, {len(comp_edges)} evidence-backed edges, {len(libs)} libraries, {len(views)} class maps")
+    print(f"  {len(files)} source files → {len(mods)} modules, {len(comp_edges)} evidence-backed edges, {len(libs)} libraries, {len(services)} cloud services, {len(infra)} other declared resources, {len(views)} class maps")
+    if (services or infra or deployed) and not cloud.diagrams_installed():
+        print("  cloud services found: `pip install diagrams` lets build.py show their real logos (optional)")
     print(f"  {todo} TODO placeholders to replace with what the code does; then run validate.py")
 
 

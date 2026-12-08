@@ -1,0 +1,5 @@
+# Local development: Redis for the cache. Point the AWS SDK at your own account or a local emulator.
+services:
+  redis:
+    image: redis:7
+    ports: ["6379:6379"]

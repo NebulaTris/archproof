@@ -7,7 +7,7 @@
 <a href="LICENSE"><img alt="Open-source skill, MIT" src="https://img.shields.io/badge/open--source_skill-MIT-e8855a?style=for-the-badge&labelColor=0e0e18"></a>
 <a href="https://agentskills.io"><img alt="Agent Skills format" src="https://img.shields.io/badge/agent_skills-SKILL.md-5dcaa5?style=for-the-badge&labelColor=0e0e18"></a>
 <a href="#03--six-diagrams-one-proven-model"><img alt="6 diagram types" src="https://img.shields.io/badge/diagram_types-6-7f77dd?style=for-the-badge&labelColor=0e0e18"></a>
-<a href="#06--export-anywhere"><img alt="Exports to Figma, Mermaid, Excalidraw" src="https://img.shields.io/badge/export-figma_·_mermaid_·_excalidraw-6fa8dd?style=for-the-badge&labelColor=0e0e18"></a>
+<a href="#07--export-anywhere"><img alt="Exports to Figma, Mermaid, Excalidraw, Diagrams" src="https://img.shields.io/badge/export-figma_·_mermaid_·_excalidraw_·_diagrams-6fa8dd?style=for-the-badge&labelColor=0e0e18"></a>
 <img alt="Works offline" src="https://img.shields.io/badge/works-offline-f5c842?style=for-the-badge&labelColor=0e0e18">
 
 <br><br>
@@ -16,7 +16,7 @@
 
 <br>
 
-[**quick start**](#00--three-steps-then-it-explains-itself) · [how it works](#01--how-it-works-in-one-picture) · [see it explain](#02--it-shows-what-happens-not-just-boxes) · [6 diagrams](#03--six-diagrams-one-proven-model) · [your brand](#04--dark-light-or-your-brand) · [import](#05--bring-the-diagram-you-already-have) · [export](#06--export-anywhere) · [every agent](#07--install-in-any-agent)
+[**quick start**](#00--three-steps-then-it-explains-itself) · [how it works](#01--how-it-works-in-one-picture) · [see it explain](#02--it-shows-what-happens-not-just-boxes) · [6 diagrams](#03--six-diagrams-one-proven-model) · [your brand](#04--dark-light-or-your-brand) · [import](#05--bring-the-diagram-you-already-have) · [cloud icons](#06--cloud-with-real-logos) · [export](#07--export-anywhere) · [every agent](#08--install-in-any-agent)
 
 <br>
 
@@ -34,11 +34,11 @@
 
 <br>
 
-## why · drawn from memory, *or proven by code*
+## why · out of date, *or proven by code*
 
-<img src="docs/img/fig-why.jpg" alt="Left: a team's architecture diagram drawn from memory, with one arrow drawn backwards, one connection that doesn't exist and two real connections missing. Right: the same repo mapped by Archproof, hovering an arrow to show the line of code that proves it." width="100%">
+<img src="docs/img/fig-why.jpg" alt="Left: an architecture diagram left out of date on purpose, with one arrow drawn backwards, one connection that doesn't exist and two real connections missing. Right: the same repo mapped by Archproof, hovering an arrow to show the line of code that proves it." width="100%">
 
-Most architecture diagrams are drawn once, from memory, and slowly stop being true. AI-drawn ones can be wrong on day one. **Archproof only draws a connection between two parts of your code when it can point at the line that makes it true**, then checks every one again before the page is built. The image above is real: `archproof drift` on the [notebox](examples/notebox) example found 2 of the old diagram's 5 arrows wrong and 7 real connections missing.
+Architecture diagrams are usually right on the day someone draws them, and then the code keeps moving. AI-drawn ones can be wrong on day one. **Archproof only draws a connection between two parts of your code when it can point at the line that makes it true**, then checks every one again before the page is built. The image above is real: the [notebox](examples/notebox) example ships with a diagram left out of date on purpose, and `archproof drift` found 2 of its 5 arrows wrong and 7 real connections missing.
 
 <br>
 
@@ -54,7 +54,7 @@ Most architecture diagrams are drawn once, from memory, and slowly stop being tr
 npx skills add NebulaTris/archproof
 ```
 
-<sub>Finds your agents and installs for each of them. Other ways: <a href="#07--install-in-any-agent">every agent</a>.</sub>
+<sub>Finds your agents and installs for each of them. Other ways: <a href="#08--install-in-any-agent">every agent</a>.</sub>
 
 </td>
 <td width="33%" valign="top">
@@ -315,7 +315,39 @@ Or just ask: *"import docs/architecture.drawio and check it against the code"*, 
 
 <br>
 
-## 06 · export *anywhere*
+## 06 · cloud, *with real logos*
+
+<img src="docs/img/cloud-map.jpg" alt="The photoshare example mapped by Archproof in the NebulaTris theme: Python modules on the left, and the AWS services the code calls (ElastiCache, SNS, SQS, S3, DynamoDB) on the right, each with its AWS icon; handler.py shows the Lambda icon because Terraform runs it as a Lambda." width="100%">
+
+When the code talks to a cloud service or a datastore, the map says so with that product's icon. The scaffold finds them on its own and proves each one:
+
+- **in the code:** `boto3.client("s3")`, `@aws-sdk/client-sqs`, `aws-sdk-go-v2/service/dynamodb`, and clients for Redis, PostgreSQL, MySQL, MongoDB, Kafka, RabbitMQ, Elasticsearch, Google Cloud Storage, Pub/Sub, BigQuery, Firestore, Azure Blob Storage, Service Bus and Cosmos DB, each with the line that calls it;
+- **in the infrastructure:** Terraform `resource` blocks for AWS, Google Cloud and Azure, and `image:` lines in docker-compose. A service the code uses is then proven twice, and a Lambda whose `handler` points at a file in the repo puts the Lambda icon on that file's box.
+
+The icons are the ones [Diagrams](https://diagrams.mingrammer.com) uses (`aws.storage.S3`, `gcp.analytics.Pubsub`, `onprem.inmemory.Redis`…), and any box can name one with an `icon` field. With `pip install diagrams`, the build embeds the logos from that package; without it, boxes keep a plain glyph and the provider's name. Each logo sits on a small light tile, so it reads on every theme, including your DESIGN.md.
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+**Diagrams, as code.** Download → *Diagrams (Python)* writes the current view, or every level, as [Diagrams](https://diagrams.mingrammer.com) code: provider icons, groups as clusters, the colours and fonts of the theme on screen, and the file and line that prove each arrow as a comment after it. Run it to get a PNG (it needs `pip install diagrams` and Graphviz), or keep it in the repo as architecture-as-code.
+
+From the command line: `export.py <model> --diagrams arch.py [--view <id>] [--render]`, in the model's brand.
+
+The [photoshare](examples/photoshare) example (S3, SQS, SNS, DynamoDB, ElastiCache and a Lambda, written for this repo) has both.
+
+</td>
+<td width="50%" valign="top">
+
+<img src="docs/img/cloud-diagrams.jpg" alt="The same photoshare system map exported as Diagrams code and rendered: users, the repo, and the five AWS services as icon cards in the NebulaTris colours." width="100%">
+
+</td>
+</tr>
+</table>
+
+<br>
+
+## 07 · export *anywhere*
 
 <table>
 <tr>
@@ -327,6 +359,7 @@ Or just ask: *"import docs/architecture.drawio and check it against the code"*, 
 | **Figma** | copies the view as clean SVG with every colour, stroke and font written in, so Figma turns it into editable vector layers when you paste (⌘V / Ctrl+V) |
 | **Excalidraw** | an editable `.excalidraw` file with bound arrows and code links |
 | **Mermaid** | the map as a flowchart, or the current flow as a `sequenceDiagram` |
+| **Diagrams (Python)** | the view, or every level, as [Diagrams](https://diagrams.mingrammer.com) code with provider icons, in the current theme |
 | **Every level** · **Every flow** | one Markdown file of Mermaid diagrams, which GitHub, GitLab and other Mermaid-aware tools render |
 | **JSON** · **HTML** | the model, or the interactive page itself |
 
@@ -339,11 +372,11 @@ Or just ask: *"import docs/architecture.drawio and check it against the code"*, 
 </tr>
 </table>
 
-From the command line: `export.py <model> --mermaid out.md`, `--excalidraw out.excalidraw`, `--sequence flows.md`. If the browser blocks the clipboard, the Figma export downloads a `-figma.svg` to drag into Figma instead.
+From the command line: `export.py <model> --mermaid out.md`, `--excalidraw out.excalidraw`, `--sequence flows.md`, `--diagrams arch.py`. If the browser blocks the clipboard, the Figma export downloads a `-figma.svg` to drag into Figma instead.
 
 <br>
 
-## 07 · install in *any agent*
+## 08 · install in *any agent*
 
 `npx skills add NebulaTris/archproof` covers almost everything. Each agent's own route:
 
@@ -380,7 +413,7 @@ Then ask for a map in plain words. Check the setup any time with `python3 <skill
 
 <br>
 
-## 08 · just *ask*
+## 09 · just *ask*
 
 Ask in plain words:
 
@@ -423,7 +456,7 @@ The page lands in the repo root as `<repo>.archproof.html`; the model stays in `
 
 <br>
 
-## 09 · open-weight *models*
+## 10 · open-weight *models*
 
 Archproof doesn't depend on any one model or vendor feature: it needs an agent that can read files and run shell commands. So it's built to work with open-weight models (Qwen, Llama, DeepSeek, GLM, Kimi, gpt-oss…) served by Ollama, vLLM, llama.cpp, LM Studio or OpenRouter, from agents like Pi, OpenCode, Hermes or Codex.
 
@@ -443,7 +476,7 @@ pi --provider ollama --model qwen2.5-coder:32b "map this repo"
 
 <br>
 
-## 10 · how it *stays accurate*
+## 11 · how it *stays accurate*
 
 1. **Every connection between parts of the code carries evidence**: the file, line and exact text of the import, call, query or publish. The validator checks that the text is really there at the mapped commit, and refuses to build while any such connection has none.
 2. **Every line range is checked**: each function page must contain the function it names, or the build stops. The calls and callers it lists are checked against the function body too, and any that don't appear are flagged.
@@ -455,7 +488,7 @@ Every diagram type, export and import is drawn from this one checked model.
 
 <br>
 
-## 11 · *questions*
+## 12 · *questions*
 
 <details><summary><b>Does it change my code or send it anywhere?</b></summary><br>No. The only file it writes in your repo is the HTML page, and the scripts make no network calls. Your agent reads the code the way it reads any file you work on together; with a local model nothing leaves your machine. One thing the page itself does: when online, it loads its two fonts (Inter and JetBrains Mono) from Google Fonts, plus any brand <code>fontUrl</code> you set; offline it uses system fonts.<br><br></details>
 

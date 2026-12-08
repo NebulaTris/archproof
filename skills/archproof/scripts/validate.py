@@ -15,6 +15,11 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import cloud  # noqa: E402
+
+DIAGRAMS = cloud.diagrams_installed()
+
 
 PALETTE = {"flow", "acc", "ko", "t1", "t2", "t3", "hi", "dim"}
 SHAPES = {"hub", "box", "actor", "store", "external", "class"}
@@ -268,6 +273,12 @@ def main():
                     E("group-missing", where, f"group {n['group']!r} is not defined", "add the group or move the node to an existing one")
                 if n["shape"] not in SHAPES:
                     E("shape-unknown", where, f"shape {n['shape']!r}", "use one of " + ", ".join(sorted(SHAPES)))
+                if "icon" in n:
+                    ic = str(n["icon"])
+                    if not re.match(r"^[a-z0-9]+\.[a-z0-9]+\.[A-Za-z0-9_]+$", ic):
+                        E("icon-format", where, f"icon {ic!r} is not a Diagrams node name", "use provider.type.Class, e.g. aws.storage.S3 (see references/cloud.md)")
+                    elif DIAGRAMS and cloud.icon_class(ic) is None:
+                        W("icon-unknown", where, f"the Diagrams library has no node {ic!r}", "pick the nearest one from diagrams.mingrammer.com/docs/nodes")
                 c = (n["col"], n["row"])
                 if c in cells:
                     E("cell-shared", where, f"shares cell {c} with {cells[c]}", "move one of them to an empty cell")
