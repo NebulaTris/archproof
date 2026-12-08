@@ -66,9 +66,60 @@ def first_font(stack):
     stack = re.sub(r"font[-_ ]?family\s*:\s*", "", stack, flags=re.I)
     for f in re.split(r",", stack):
         f = f.strip().strip("'\"` ")
+        if re.match(r"^[\d.]+(px|rem|em|pt|%)?$|^(normal|bold|light|regular|medium|\d00)$", f, re.I):
+            return None  # a size or weight (fontSize: 56px), not a family
         if f and not re.match(r"(ui-|system-ui|-apple|sans-serif|serif|monospace|var\(|inherit|Georgia$|Menlo$|Consolas$)", f):
             return f
     return None
+
+
+# DESIGN.md files in the YAML-front-matter format (getdesign.md, the design.md spec): named colour
+# tokens under `colors:` and type styles with a `fontFamily` under `typography:`.
+YAML_ROLES = [
+    ("paper", ["canvas", "background", "bg", "page", "paper", "surface-base", "base"]),
+    ("ink", ["ink", "text", "foreground", "fg", "on-background", "on-surface", "body-strong", "heading"]),
+    ("accent", ["primary", "accent", "brand", "cta", "link"]),
+    ("surface", ["surface-card", "card", "surface", "canvas-soft", "surface-soft", "soft-cloud", "panel", "surface-1"]),
+    ("muted", ["muted", "ink-mute", "mute", "text-muted", "text-secondary", "ink-secondary", "secondary-text", "body", "ash", "steel"]),
+    ("line", ["hairline", "border", "outline", "divider", "line", "stroke"]),
+]
+
+
+def read_yaml_design(text):
+    m = re.match(r"\ufeff?---\s*\n(.*?)\n---", text, re.S)
+    if not m or not re.search(r"^colors:\s*$", m.group(1), re.M):
+        return None
+    fm = m.group(1)
+
+    def block(key):
+        b = re.search(rf"^{key}:\s*\n((?:[ \t]+.*\n?|\s*\n)*)", fm, re.M)
+        return b.group(1) if b else ""
+    colours = {}
+    for k, v in re.findall(r"^[ \t]+([\w-]+):\s*[\"']?(#[0-9a-fA-F]{3,8})\b", block("colors"), re.M):
+        colours.setdefault(k.lower(), hexify(v[:7]))
+    styles = re.findall(r"^[ \t]+([\w-]+):\s*\n(?:[ \t]{3,}.*\n)*?[ \t]{3,}fontFamily:\s*(.+)", block("typography"), re.M)
+    brand, used = {}, set()
+    for role, keys in YAML_ROLES:
+        for k in keys:
+            if k in colours and colours[k] not in used | ({brand.get("paper")} if role != "paper" else set()):
+                brand[role] = colours[k]
+                used.add(colours[k])
+                break
+    if "accent" not in brand and colours.get("primary"):
+        brand["accent"] = colours["primary"]  # a monochrome brand: the primary is the ink colour
+    extra = [v for k, v in colours.items() if v not in used and re.search(r"accent|teal|amber|coral|ruby|magenta|plum|honey|marigold|ember|green|blue|purple|orange|pink|red|gold", k)]
+    if extra:
+        brand["accents"] = list(dict.fromkeys(extra))[:3]
+    for role, pat in (("display", r"display|headline|heading|h1|title"), ("font", r"body|text|paragraph|ui|label"), ("mono", r"mono|code")):
+        f = next((first_font(fam) for k, fam in styles if re.search(pat, k, re.I) and first_font(fam)), None)
+        if f:
+            brand[role] = f
+    if "font" not in brand and "display" in brand:
+        brand["font"] = brand["display"]
+    n = re.search(r"^name:\s*[\"']?([^\"'\n]+)", fm, re.M)
+    if n:
+        brand["name"] = re.sub(r"[-_ ]?(inspired|design[-_ ]?analysis|design[-_ ]?system).*$", "", n.group(1).strip(), flags=re.I).strip(" -_") or None
+    return brand
 
 
 def pairs_from_json(obj, path=""):
@@ -94,6 +145,11 @@ def pairs_from_code(text):
 
 def read(path):
     text = open(path, encoding="utf-8", errors="replace").read()
+    yb = read_yaml_design(text)
+    if yb:
+        brand = {"name": yb.pop("name", None) or os.path.splitext(os.path.basename(path))[0]}
+        brand.update(yb)
+        return brand
     colours, fonts, order = {}, {}, []
     name = None
     m = re.search(r"^#\s+(.+)$", text, re.M)
