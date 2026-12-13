@@ -314,7 +314,7 @@ What the agent runs (real output on [javashop](examples/javashop)):
 
 ```console
 $ python3 scripts/diagnose.py javashop.archproof.json .
-diagnosis at d873eb4c84: 2 error(s), 3 warning(s), 0 info
+diagnosis at cdd7011964: 2 error(s), 3 warning(s), 0 info
   E [diagnose-cycle] comp/order,events: order/ → events/ → order/ reference cycle  [src/main/java/com/acme/shop/order/OrderService.java:37]
       fix: break the cycle: move what both sides share into its own module, or invert one dependency
   E [diagnose-layer] comp/notify,events: notify/ → events/: notify → events is forbidden  [src/main/kotlin/com/acme/shop/notify/NotificationService.kt:4]

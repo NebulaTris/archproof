@@ -3,7 +3,7 @@
   "name": "javashop",
   "tagline": "A small Spring Boot order service: REST API, PostgreSQL, Kafka events, SQS payments and Kotlin email notifications",
   "path": ".",
-  "commit": "d873eb4c841e7982fb670a90e0a3f05c93cf5f29",
+  "commit": "cdd7011964d115a77c709759c6ad0fc6fe5c50f1",
   "sourceBase": "https://github.com/NebulaTris/archproof/blob/main/examples/javashop/",
   "sourceStyle": "github"
  },
@@ -2595,7 +2595,7 @@
   }
  },
  "diagnosis": {
-  "commit": "d873eb4c841e7982fb670a90e0a3f05c93cf5f29",
+  "commit": "cdd7011964d115a77c709759c6ad0fc6fe5c50f1",
   "rules": {
    "layers": [
     [
