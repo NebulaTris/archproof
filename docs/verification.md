@@ -33,10 +33,10 @@ Every factual claim in the [README](../README.md), where it appears, and the che
 | Links to people or outside services are the only ones without a code line; the build stops if a code-to-code connection has no proof | It explains itself · Why · How it stays accurate | `edge-unproven` is an error in `validate.py`, and `build.py` refuses to write on errors (made an error during this review; it was a warning). notebox: the only edge without evidence is *You → notebox* | ✅ |
 | Opens lines in VS Code, Cursor, IntelliJ or Zed, or on GitHub, GitLab or Bitbucket | It explains itself | The template's IDE link table; `repo_info.py` builds GitHub, GitLab and Bitbucket source links | ✅ |
 | Four levels, function pages with steps, calls and callers | It explains itself | notebox has levels 1–4; screenshot `detail.jpg` | ✅ |
-| Seven diagram types; `D` switches; drawn from the same model | Seven diagram types | Browser test of all seven (the seventh, Diagrams icon cards, on notebox and photoshare in Midnight, Daylight and the NebulaTris brand); each is generated from the model's nodes, edges and flows | ✅ |
+| Fourteen diagram types; `D` switches; drawn from the same model | Fourteen diagram types | Browser test of the eleven `D` types on the notebox and javashop maps and of the erd, lifecycle and timeline views through `#view=…` (`tests/test_browser.py`: no page errors, SVG text drawn); screenshots of each in this README | ✅ |
 | Each type animates in and exports PNG, SVG and Figma | Seven diagram types | Browser test: swimlane exported SVG and PNG; matrix copied to the clipboard as Figma SVG (no classes, no CSS variables) | ✅ |
 | Matrix cells show the proof on hover | Seven diagram types | Each filled cell carries a tooltip with file, line and code | ✅ |
-| Six built-in themes; `T` switches; the choice is remembered | Dark, light, or your brand | Screenshots of all six; choice stored in `localStorage` | ✅ |
+| Fifteen themes, NebulaTris the default; `T` switches, `⇧T` flips dark/light; the choice is remembered | NebulaTris, Archify, or your brand | Screenshots of all fifteen on javashop; with no saved choice the page opens in `nebulatris` (the inline script's fallback); choice stored in `localStorage` | ✅ |
 | The address keeps the view, diagram type, flow step and trace | Reading the map | `#view=comp&type=matrix` reopens the matrix; flow and step are in the hash | ✅ |
 | Keyboard: `/` search, `F` full screen, `L` legend, `⇧1`, `⇧0`, Tab and Enter on boxes | Reading the map | The template's key handlers | ✅ |
 
@@ -82,7 +82,7 @@ Every factual claim in the [README](../README.md), where it appears, and the che
 
 | Claim | Where | How it was checked | Status |
 |---|---|---|---|
-| The left half of the *why* figure is the old diagram, with 2 of 5 arrows wrong and 7 real connections missing | Why | Drawn from `examples/notebox/docs/architecture.mmd` (the same 7 boxes and 5 arrows); counts from `drift.py` output | ✅ |
+| The left half of the *why* figure is the old diagram, with 2 of 5 arrows wrong and 6 real connections missing (7 before 2.0, when the true direction of the reversed arrow was also listed as missing) | Why | Drawn from `examples/notebox/docs/architecture.mmd` (the same 7 boxes and 5 arrows); counts from `drift.py` output | ✅ |
 | The *how it works* figure | How it works | Each step names the scripts that do it; the outputs match the features listed here | ✅ |
 | The GIF | Header | Recorded from `notebox.archproof.html` in the NebulaTris brand: build, proof, flow, sequence, diagram types, drill-down, themes, export | ✅ |
 
@@ -95,8 +95,8 @@ Every factual claim in the [README](../README.md), where it appears, and the che
 | The claim check once caught a wrong summary | same | Happened while testing on a public ML repo: a summary said a file was written only on improvement; the code writes it every run | ✅ |
 | Placeholders can't ship; layout measured in a browser | same | `placeholder-text` is an error, so `build.py` refuses (made an error during this review); `check_layout.py` | ✅ |
 | Validator warns past 22 boxes per map | FAQ | `map-crowded` warning in `validate.py` | ✅ |
-| Scaffold reads Python, JavaScript/TypeScript and Go | Use it · FAQ | `scaffold.py` readers for `.py`, `.js/.jsx/.mjs/.cjs/.ts/.tsx`, `.go` | ✅ |
-| `SKILL.md` is about 1,500 words | Open-weight models | 1,538 words | ✅ |
+| Scaffold reads Python, JavaScript/TypeScript, Java, Kotlin, Go and Rust | Reads your stack · FAQ | `readers/` per language; `tests/test_readers.py` and `tests/test_scaffold.py`; the 16-repo run below | ✅ |
+| `SKILL.md` is about 1,650 words | Open-weight models | 1,635 words with the front matter (`wc -w`) | ✅ |
 | Open-weight models | Open-weight models | Only with a stand-in OpenAI-compatible server (Pi and Codex sent the skill to it); not run end to end with a real open-weight model | Partly (said in README) |
 
 ## Cloud icons and Diagrams export
@@ -111,3 +111,28 @@ Every factual claim in the [README](../README.md), where it appears, and the che
 | Diagrams export, from the page and from `export.py`, runs and renders | the page's "Diagrams" and "every level" downloads and `export.py --diagrams --render` were run with `diagrams` 0.25.1 and Graphviz on notebox and photoshare, in Midnight and the NebulaTris brand |
 | An agent maps a new cloud repo end to end | Claude Code 2.1.336 (`claude -p`, the skill as a project skill, nothing installed) on a fresh repo of three Python modules using DynamoDB, SQS, SNS and Redis, with Terraform: it gave every service its `icon`, marked the Lambda handler, built a clean map (0 errors, layout clean) and wrote Diagrams code; that code rendered all five diagrams with `diagrams` 0.25.1 and Graphviz |
 | The seventh diagram type, Diagrams icon cards, draws every map | Browser test on notebox, photoshare and a four-language multi-cloud repo (AWS, Google Cloud, Azure, Redis, Postgres, Kafka): no page errors; curves that would cross a card run along the gap between rows |
+
+
+## Added in 2.0 (Java, Kotlin, Rust, ERD, lifecycles, diagnosis, PR maps)
+
+Checked on 13 December 2026 on macOS, Python 3.9, Chrome 143, at the branch that adds them.
+
+| Claim | Where | How it was checked | Status |
+|---|---|---|---|
+| ERD from JPA, SQLAlchemy, Django, Prisma, Diesel and SQL migrations; a foreign key only in a migration still becomes a relation | Fourteen diagrams · Reads your stack | `tests/test_scaffold.py` (javashop: 4 entities, 4 relations including the Flyway-only `notifications.order_id`; rustq from its sqlx migration); petclinic, Django, Rust and Prisma repos in the run below | ✅ |
+| Lifecycles only from a guard plus an assignment in one method | same | `tests/test_scaffold.py`: OrderStatus, DeliveryState and JobState give guarded transitions only, constructor and test assignments excluded | ✅ |
+| Timeline commits exist with the date git gives | same | `tests/test_scaffold.py` (5-commit history); `timeline-commit-unknown` and `date-mismatch` in `tests/test_validate.py` | ✅ |
+| More detail as you zoom; minimap when the map is bigger than the screen | Fourteen diagrams | The template's reading-depth classes; minimap shown only while part of the map is off screen (screenshots: absent on maps that fit) | ✅ |
+| Share card: a route as a 1200×630 PNG with its proof lines | same · Export | Generated on javashop by the page's Share card button (`share-card.jpg` is that image) | ✅ |
+| Diagnosis finds cycles, layer breaks, hubs, god files, orphans; `allow` skips accepted findings | Diagnosis, PRs and drift | `tests/test_diagnose.py` on a synthetic repo; the javashop output in the README is real | ✅ |
+| PR maps: added, changed, removed with ghosts proven at the base; pr-pack and `--splice` | same | `tests/test_pr.py` (3-commit repo: 4 added, 3 modified, 6 removed, each mark checked); the javashop refund PR in the README (16 added, 8 modified, 2 removed) | ✅ |
+| Drift between two commits, `--check` fails on new layer breaks, forbidden pairs and cycles | same | `tests/test_drift.py`; a temp repo with a new cycle exits 1 | ✅ |
+| The brief pastes into Confluence | same | `tests/test_export.py`: the HTML has no script, inline SVG only, no external links. Pasting into Confluence itself was not tried | Partly |
+| SVG (light + dark) follows the reader's system | Export | The file holds both themes behind `@media (prefers-color-scheme)` (the template's `exportDualSVG`); not yet opened in a viewer in both modes | Partly |
+| Clean exports: no hover, dimming, tour, tokens or badges | Export | The template's export path clears them before framing; `tests/test_browser.py` checks the exported SVG parses for 3 views and themes; the downloads were not reviewed image by image | Partly |
+| Figma paste of the new types | Export | Not tried | Not verified |
+| `finalize.py` receipt with each gate and the sha256 of model and page | How it stays accurate | `tests/test_finalize.py`; `examples/javashop/javashop.archproof.receipt.json` matches its files | ✅ |
+| 163 tests, CI on Linux and macOS | How it stays accurate | `python3 -m pytest -q`: 163 passed, 1 expected failure (a Kotlin `${…}` template with a brace inside a nested string). The CI workflow has not run on GitHub yet | ✅ locally |
+| Tested on 12 open-source backends plus four private Java/Kotlin services | Reads your stack | Each repo cloned, scaffolded, filled with placeholder text by a script, then validate, diagnose, every export, two-commit drift, a PR map on its last three commits and finalize with the browser layout check: every stage passed on all 16 (layout warnings only). Five bugs this found were fixed first | ✅ |
+| An agent following `SKILL.md` maps a Java/Kotlin repo end to end | — | Claude Code on `examples/javashop`: 0 errors, 100% coverage, a claim check of 243 claims (2 wrong and 2 not found, all fixed before the final build); 13 issues it reported were fixed | ✅ |
+| Demo GIF | Header | Recorded from `examples/javashop/javashop.archproof.html` in headless Chrome; the theme part is stills (headless Chrome stalls on rapid theme switches; the page at 60 fps in the same browser otherwise) | ✅ |

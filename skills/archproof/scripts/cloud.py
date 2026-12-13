@@ -19,6 +19,14 @@ import re
 import sys
 from pathlib import Path, PurePosixPath
 
+
+def _isfile(p):
+    """is_file() that treats an unreadable path (permissions, sandbox, broken link) as absent instead of crashing."""
+    try:
+        return p.is_file()
+    except OSError:
+        return False
+
 # ---------- the catalogue: what each service is called and which icon it uses ----------
 
 # AWS service names as boto3, the JS SDK v3 (@aws-sdk/client-<name>) and the Go SDK v2 spell them.
@@ -249,7 +257,7 @@ def detect_infra(repo, skip=lambda rel: False):
     out = []
     for p in sorted(repo.rglob("*")):
         rel = p.relative_to(repo).as_posix()
-        if not p.is_file() or skip(rel) or any(part.startswith(".") or part in ("node_modules", "vendor") for part in p.relative_to(repo).parts[:-1]):
+        if not _isfile(p) or skip(rel) or any(part.startswith(".") or part in ("node_modules", "vendor") for part in p.relative_to(repo).parts[:-1]):
             continue
         name = p.name.lower()
         if name.endswith(".tf"):
@@ -325,7 +333,7 @@ def icon_file(icon):
     import diagrams  # noqa: imported for its location only
     base = Path(diagrams.__file__).resolve().parent.parent / "resources"
     p = base / cls._provider / cls._type / cls._icon
-    return p if p.is_file() else None
+    return p if _isfile(p) else None
 
 
 def icon_data(icons):
@@ -351,7 +359,7 @@ if __name__ == "__main__":
         sys.exit(__doc__.strip())
     root = Path(sys.argv[1])
     code_ext = (".py", ".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".go")
-    files = [p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file() and p.suffix in code_ext
+    files = [p.relative_to(root).as_posix() for p in root.rglob("*") if _isfile(p) and p.suffix in code_ext
              and not any(x.startswith(".") or x in ("node_modules", "vendor") for x in p.relative_to(root).parts)]
     text = {f: (root / f).read_text(encoding="utf-8", errors="replace").splitlines() for f in files}
     code = detect_code(files, text)

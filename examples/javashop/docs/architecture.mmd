@@ -1,0 +1,13 @@
+```mermaid
+flowchart LR
+  api[OrderController] --> order[order/]
+  payment[PaymentListener] --> order
+  jobs[StaleOrderJob] --> order
+  order --> customer[customer/]
+  events[OrderEventPublisher] --> order
+  events --> kafka[Kafka]
+  notify[notify/] --> kafka
+  notify --> events
+  notify --> mail[Mail provider API]
+  payment --> events
+```

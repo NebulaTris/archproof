@@ -53,6 +53,7 @@ Flows are the most useful part for a newcomer. Each is a real end-to-end path th
 
 - Steps follow the real order of events, 3-8 per flow. A step can repeat an edge (a request and its response share one edge).
 - Flows only use edges that are true on their own. If a flow needs a hop that would route badly, put that fact in a node's summary or the step note instead of adding an edge just for the flow.
+- When the code cuts a flow short (a call that is stubbed, commented out, never wired, or a TODO where the next hop should be), end the flow at the last real hop and describe the break in that step's `explain`: what the code does instead and the `path:line` that shows it. Don't draw the missing hop.
 - In the chart, flows appear as buttons along the bottom bar of their view; the viewer plays them with ← → and space.
 
 ### Streams

@@ -10,7 +10,7 @@ Add --name "Acme" to set the theme's name (shown in the theme menu).
 It reads colours and fonts wherever they are written (Markdown tables, CSS variables, JSON tokens,
 a Tailwind theme), maps them to roles by the words around them, checks contrast, and prints the
 brand it would use. --write puts it in the model (rebuild the HTML afterwards); --save keeps it in
-~/.archproof/brands/<name>.json for other repos; --use applies a saved one.
+$ARCHPROOF_HOME/brands/<name>.json (default ~/.archproof/brands) for other repos; --use applies a saved one.
 
 Roles: paper (page background), ink (main text), accent (the one highlight colour), and optional
 surface (cards), muted (secondary text), line (borders), accents (up to three secondary colours),
@@ -21,7 +21,7 @@ import os
 import re
 import sys
 
-BRANDS = os.path.expanduser("~/.archproof/brands")
+BRANDS = os.path.join(os.path.expanduser(os.environ.get("ARCHPROOF_HOME", "").strip() or "~/.archproof"), "brands")
 HEX = r"#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b"
 RGB = r"rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*(?:,\s*[\d.]+\s*)?\)"
 ROLES = [  # first match wins, so the more specific words come first

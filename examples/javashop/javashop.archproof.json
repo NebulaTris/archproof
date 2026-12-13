@@ -1,0 +1,2759 @@
+{
+ "repo": {
+  "name": "javashop",
+  "tagline": "A small Spring Boot order service: REST API, PostgreSQL, Kafka events, SQS payments and Kotlin email notifications",
+  "path": ".",
+  "commit": "d873eb4c841e7982fb670a90e0a3f05c93cf5f29",
+  "sourceBase": "https://github.com/NebulaTris/archproof/blob/main/examples/javashop/",
+  "sourceStyle": "github"
+ },
+ "legend": [
+  {
+   "kind": "http",
+   "label": "HTTP request",
+   "color": "t1"
+  },
+  {
+   "kind": "call",
+   "label": "method call",
+   "color": "flow"
+  },
+  {
+   "kind": "queue",
+   "label": "SQS message",
+   "color": "acc"
+  },
+  {
+   "kind": "events",
+   "label": "Kafka event",
+   "color": "t2"
+  },
+  {
+   "kind": "db",
+   "label": "database read / write",
+   "color": "t3"
+  },
+  {
+   "kind": "use",
+   "label": "imports a type",
+   "color": "hi"
+  }
+ ],
+ "root": "system",
+ "tour": [
+  {
+   "view": "system",
+   "title": "Start here",
+   "node": "repo",
+   "text": "javashop is one Spring Boot service that owns orders. Orders come in over HTTP, payments arrive on an SQS queue, and every change is written to PostgreSQL and announced on Kafka."
+  },
+  {
+   "view": "comp",
+   "title": "Three ways in",
+   "node": "api",
+   "text": "The REST controller, the SQS payment listener and the 02:00 job are the only entry points, and all three call OrderService. Learn that one class and you know what the service can do."
+  },
+  {
+   "view": "comp",
+   "title": "Place an order",
+   "flow": "place",
+   "text": "The path every order takes first: controller, service, customer lookup, save, event. Note that the event is sent inside the transaction, before the commit."
+  },
+  {
+   "view": "erd",
+   "title": "The data model",
+   "text": "Four tables. An order belongs to one customer and owns its lines; a notification points at a customer and an order. The notification-to-order link exists only as a foreign key in the V2 migration, not in the Kotlin entity."
+  },
+  {
+   "view": "life-orderstatus",
+   "title": "The order lifecycle",
+   "text": "An order only moves forward: NEW to PAID to SHIPPED, or to CANCELLED before it ships. Each arrow is a status check in OrderService, so this is the rulebook for what a client may do."
+  },
+  {
+   "view": "c-order",
+   "title": "Where the rules live",
+   "node": "orderservice-0",
+   "text": "OrderService holds every use case, and each one that changes an order is @Transactional. Order.setStatus() is package-private, so nothing outside order/ can skip these checks."
+  },
+  {
+   "view": "comp",
+   "title": "An event comes back",
+   "flow": "back",
+   "text": "The notifier is meant to email customers about each event. As committed, the published JSON has no customer id, so parse() drops every event: the clearest bug a newcomer can fix."
+  },
+  {
+   "view": "fn-parse",
+   "title": "One function worth reading",
+   "text": "OrderEvent.parse() is five lines and shows how loosely the Java publisher and the Kotlin consumer agree on the message format: hand-written JSON on one side, regexes on the other, and no shared schema."
+  }
+ ],
+ "views": {
+  "system": {
+   "type": "map",
+   "level": 1,
+   "title": "javashop",
+   "subtitle": "An order service: it takes orders over HTTP, learns about payments from SQS and tells the world over Kafka",
+   "parent": null,
+   "groups": [
+    {
+     "id": "people",
+     "label": "Who calls it",
+     "sub": "callers outside the repo",
+     "color": "acc"
+    },
+    {
+     "id": "inbound",
+     "label": "Inbound queue",
+     "sub": "AWS",
+     "color": "hi"
+    },
+    {
+     "id": "svc",
+     "label": "The service",
+     "sub": "one Spring Boot app",
+     "color": "flow"
+    },
+    {
+     "id": "infra",
+     "label": "What it talks to",
+     "sub": "data, events and email",
+     "color": "t2"
+    }
+   ],
+   "nodes": [
+    {
+     "id": "client",
+     "label": "API client",
+     "sub": "anything that calls /orders",
+     "shape": "actor",
+     "group": "people",
+     "col": 0,
+     "row": 0,
+     "summary": "Whatever places, reads, ships and cancels orders over HTTP. The repo does not say who that is (a storefront, an admin tool); it only exposes the /orders routes."
+    },
+    {
+     "id": "payprov",
+     "label": "Payment provider",
+     "sub": "confirms payments",
+     "shape": "actor",
+     "group": "people",
+     "col": 0,
+     "row": 2,
+     "summary": "The outside system that takes the money. The repo never calls it; it only reads the confirmations the provider drops on an SQS queue."
+    },
+    {
+     "id": "x-sqs",
+     "label": "Amazon SQS",
+     "sub": "payments-confirmed queue",
+     "shape": "external",
+     "group": "inbound",
+     "col": 1,
+     "row": 2,
+     "icon": "aws.integration.SQS",
+     "summary": "The queue that carries payment confirmations into the service. Its name comes from the shop.payments.queue property and defaults to payments-confirmed.",
+     "why": "No message here, no PAID orders: this queue is the only way an order gets paid."
+    },
+    {
+     "id": "repo",
+     "label": "javashop",
+     "sub": "Spring Boot",
+     "shape": "hub",
+     "group": "svc",
+     "col": 2,
+     "row": 1,
+     "opens": "comp",
+     "file": "src/main/java/com/acme/shop/ShopApplication.java",
+     "lines": "8-15",
+     "focus": true,
+     "summary": "One Spring Boot application (ShopApplication) that owns orders and customers. It turns HTTP calls, payment messages and a nightly job into new orders and status changes, stores them in PostgreSQL and publishes an event for each one.",
+     "why": "Every order the shop takes is created, paid, shipped or cancelled here.",
+     "tags": [
+      "user-facing",
+      "data"
+     ]
+    },
+    {
+     "id": "x-pg",
+     "label": "PostgreSQL",
+     "sub": "customers, orders, lines, notifications",
+     "shape": "store",
+     "group": "infra",
+     "col": 4,
+     "row": 2,
+     "icon": "onprem.database.Postgresql",
+     "opens": "erd",
+     "summary": "The database behind the JPA repositories. Flyway builds its four tables from the scripts in db/migration.",
+     "why": "Holds the only record of who ordered what and where each order is in its life.",
+     "tags": [
+      "data"
+     ]
+    },
+    {
+     "id": "x-kafka",
+     "label": "Kafka",
+     "sub": "topic shop.orders.v1",
+     "shape": "external",
+     "group": "infra",
+     "col": 4,
+     "row": 0,
+     "icon": "onprem.queue.Kafka",
+     "focus": true,
+     "summary": "The event stream. The service publishes one message per order change to shop.orders.v1, keyed by order id, and its own notify module reads them back.",
+     "why": "Anything that reacts to orders (today, only the email notifier) depends on these events."
+    },
+    {
+     "id": "x-mail",
+     "label": "Mail provider API",
+     "sub": "POST /v1/send",
+     "shape": "external",
+     "group": "infra",
+     "col": 4,
+     "row": 1,
+     "summary": "An HTTP email API that sends templated messages. The repo only shows the path /v1/send; the base URL would be set on a RestClient bean, and this repo does not define one.",
+     "why": "The only way customers hear about their orders."
+    }
+   ],
+   "edges": [
+    {
+     "from": "client",
+     "to": "repo",
+     "label": "calls the /orders REST API",
+     "kind": "http",
+     "evidence": {
+      "file": "src/main/java/com/acme/shop/order/OrderController.java",
+      "lines": "15",
+      "match": "@RequestMapping(\"/orders\")"
+     }
+    },
+    {
+     "from": "payprov",
+     "to": "x-sqs",
+     "label": "drops payment confirmations",
+     "kind": "queue",
+     "evidence": {
+      "file": "src/main/java/com/acme/shop/payment/PaymentListener.java",
+      "lines": "9",
+      "match": "payment provider's SQS queue"
+     }
+    },
+    {
+     "from": "x-sqs",
+     "to": "repo",
+     "label": "delivers PaymentConfirmed",
+     "kind": "queue",
+     "evidence": {
+      "file": "src/main/java/com/acme/shop/payment/PaymentListener.java",
+      "lines": "21",
+      "match": "@SqsListener(\"${shop.payments.queue:payments-confirmed}\")"
+     }
+    },
+    {
+     "from": "repo",
+     "to": "x-pg",
+     "label": "reads and writes rows",
+     "kind": "db",
+     "evidence": {
+      "file": "src/main/java/com/acme/shop/order/OrderRepository.java",
+      "lines": "9",
+      "match": "public interface OrderRepository extends JpaRepository<Order, Long> {"
+     }
+    },
+    {
+     "from": "repo",
+     "to": "x-kafka",
+     "label": "publishes order events",
+     "kind": "events",
+     "evidence": {
+      "file": "src/main/java/com/acme/shop/events/OrderEventPublisher.java",
+      "lines": "30",
+      "match": "kafka.send(TOPIC, String.valueOf(order.getId()), json);"
+     }
+    },
+    {
+     "from": "x-kafka",
+     "to": "repo",
+     "label": "delivers them back to notify",
+     "kind": "events",
+     "evidence": {
+      "file": "src/main/kotlin/com/acme/shop/notify/NotificationService.kt",
+      "lines": "20",
+      "match": "@KafkaListener(topics = [OrderEventPublisher.TOPIC], groupId = \"notify\")"
+     }
+    },
+    {
+     "from": "repo",
+     "to": "x-mail",
+     "label": "sends emails",
+     "kind": "http",
+     "evidence": {
+      "file": "src/main/kotlin/com/acme/shop/notify/EmailClient.kt",
+      "lines": "15",
+      "match": ".uri(\"/v1/send\")"
+     }
+    }
+   ],
+   "flows": [
+    {
+     "id": "place",
+     "name": "Place an order",
+     "description": "an HTTP call becomes a saved order and an event",
+     "steps": [
+      {
+       "edge": 0,
+       "note": "A client POSTs a customer id and order lines to /orders.",
+       "explain": "OrderController.place() hands the body to OrderService.place(), which loads the customer and adds each line to a new Order."
+      },
+      {
+       "edge": 3,
+       "note": "The order and its lines are saved in one transaction.",
+       "explain": "OrderRepository.save() inserts the orders row; the order_lines rows follow through the cascade on Order.lines. The status starts as NEW."
+      },
+      {
+       "edge": 4,
+       "note": "A placed event goes to shop.orders.v1, keyed by order id.",
+       "explain": "OrderEventPublisher.orderPlaced() sends a small JSON body with the type and the total. Keying by order id keeps one order's events in order."
+      }
+     ]
+    },
+    {
+     "id": "pay",
+     "name": "Pay and ship",
+     "description": "a payment message moves the order to PAID, then an API call ships it",
+     "steps": [
+      {
+       "edge": 1,
+       "note": "The payment provider confirms a payment on SQS.",
+       "explain": "This happens outside the repo; the code only knows the queue name and the PaymentConfirmed shape (orderId, paymentRef)."
+      },
+      {
+       "edge": 2,
+       "note": "PaymentListener picks the message up and marks the order paid.",
+       "explain": "OrderService.markPaid() refuses anything that is not NEW, sets PAID and publishes a status event with the payment reference."
+      },
+      {
+       "edge": 3,
+       "note": "The new status is written when the transaction commits.",
+       "explain": "markPaid() never calls save(): the order is a managed JPA entity, so the change is flushed at commit."
+      },
+      {
+       "edge": 0,
+       "note": "Later, a client calls POST /orders/{id}/ship.",
+       "explain": "OrderService.ship() moves a PAID order to SHIPPED and publishes an event. Any other status is left alone, and the call still answers with the order."
+      },
+      {
+       "edge": 4,
+       "note": "Each status change goes out on Kafka.",
+       "explain": "statusChanged() sends the new status and an optional note, keyed by order id like every other order event."
+      }
+     ]
+    },
+    {
+     "id": "back",
+     "name": "An order event comes back",
+     "description": "the service reads its own events to email the customer",
+     "steps": [
+      {
+       "edge": 4,
+       "note": "An order event is published to shop.orders.v1.",
+       "explain": "The same message that every status change sends."
+      },
+      {
+       "edge": 5,
+       "note": "The notify module consumes it as consumer group notify.",
+       "explain": "NotificationService.onOrderEvent() parses the event. It needs a customer id in the JSON, and the publisher never writes one, so today it stops here."
+      },
+      {
+       "edge": 6,
+       "note": "If it gets past parsing, it saves a Notification and emails the customer.",
+       "explain": "deliver() calls the mail API and moves the notification to SENT, RETRYING or FAILED depending on the answer."
+      }
+     ]
+    }
+   ]
+  },
+  "comp": {
+   "type": "map",
+   "level": 2,
+   "title": "Inside javashop",
+   "subtitle": "Three ways in (HTTP, SQS, a nightly job), one order core, and a notifier that listens on Kafka",
+   "parent": "system",
+   "groups": [
+    {
+     "id": "inbound",
+     "label": "Inbound",
+     "sub": "AWS",
+     "color": "hi"
+    },
+    {
+     "id": "entry",
+     "label": "Ways in",
+     "sub": "HTTP, queue and schedule",
+     "color": "flow"
+    },
+    {
+     "id": "core",
+     "label": "Order core",
+     "sub": "business rules",
+     "color": "t1"
+    },
+    {
+     "id": "infra",
+     "label": "Data and events",
+     "sub": "PostgreSQL and Kafka",
+     "color": "t2"
+    },
+    {
+     "id": "notifyg",
+     "label": "Notifications",
+     "sub": "Kotlin",
+     "color": "t3"
+    },
+    {
+     "id": "outside",
+     "label": "Outside",
+     "sub": "HTTP API",
+     "color": "hi"
+    }
+   ],
+   "nodes": [
+    {
+     "id": "svc-sqs",
+     "label": "Amazon SQS",
+     "sub": "payments-confirmed",
+     "shape": "external",
+     "group": "inbound",
+     "col": 0,
+     "row": 1,
+     "icon": "aws.integration.SQS",
+     "summary": "Carries payment confirmations from the payment provider. The queue name is the shop.payments.queue property, payments-confirmed by default.",
+     "why": "The only route by which an order becomes PAID."
+    },
+    {
+     "id": "api",
+     "label": "OrderController",
+     "sub": "POST/GET /orders",
+     "shape": "box",
+     "group": "entry",
+     "col": 1,
+     "row": 0,
+     "file": "src/main/java/com/acme/shop/order/OrderController.java",
+     "lines": "14-54",
+     "opens": "c-order",
+     "summary": "The REST API: POST /orders places an order, GET /orders/{id} reads one, POST /orders/{id}/ship and /cancel move it on. Each route is one call into OrderService, answered with a small OrderView (id, status, total).",
+     "why": "The only way people and other systems create orders.",
+     "tags": [
+      "user-facing"
+     ]
+    },
+    {
+     "id": "payment",
+     "label": "payment/",
+     "sub": "PaymentListener (@SqsListener)",
+     "shape": "box",
+     "group": "entry",
+     "col": 1,
+     "row": 1,
+     "file": "src/main/java/com/acme/shop/payment/PaymentListener.java",
+     "lines": "10-28",
+     "opens": "c-messaging",
+     "summary": "One SQS listener. It logs the payment reference and asks OrderService to mark the order paid.",
+     "why": "If it stops, paid orders stay NEW and the nightly job cancels them."
+    },
+    {
+     "id": "jobs",
+     "label": "jobs/",
+     "sub": "StaleOrderJob, 02:00 daily",
+     "shape": "box",
+     "group": "entry",
+     "col": 1,
+     "row": 2,
+     "file": "src/main/java/com/acme/shop/jobs/StaleOrderJob.java",
+     "lines": "10-28",
+     "opens": "c-messaging",
+     "summary": "A @Scheduled job that runs every day at 02:00 and cancels orders that were still unpaid 24 hours after they were placed.",
+     "why": "Keeps abandoned orders from sitting open forever."
+    },
+    {
+     "id": "order",
+     "label": "order/",
+     "sub": "OrderService, Order, OrderStatus",
+     "shape": "box",
+     "group": "core",
+     "col": 2,
+     "row": 1,
+     "file": "src/main/java/com/acme/shop/order/",
+     "opens": "c-order",
+     "focus": true,
+     "summary": "The heart of the service. OrderService places orders and moves them NEW to PAID to SHIPPED (or CANCELLED), checking the current status before each move and publishing an event after it.",
+     "why": "Every rule about what may happen to an order lives here.",
+     "tags": [
+      "data"
+     ]
+    },
+    {
+     "id": "customer",
+     "label": "customer/",
+     "sub": "CustomerService",
+     "shape": "box",
+     "group": "core",
+     "col": 3,
+     "row": 2,
+     "file": "src/main/java/com/acme/shop/customer/",
+     "opens": "c-customer",
+     "summary": "The Customer entity and a small service to look one up by id. Orders and notifications both load customers through it.",
+     "why": "An order cannot be placed for a customer id that is not here."
+    },
+    {
+     "id": "events",
+     "label": "events/",
+     "sub": "OrderEventPublisher",
+     "shape": "box",
+     "group": "core",
+     "col": 3,
+     "row": 0,
+     "file": "src/main/java/com/acme/shop/events/OrderEventPublisher.java",
+     "lines": "8-32",
+     "opens": "c-messaging",
+     "focus": true,
+     "summary": "Turns an Order into a small JSON message and sends it to the Kafka topic shop.orders.v1, keyed by order id. It also owns the TOPIC constant the notifier listens on.",
+     "why": "The one place the rest of the world learns that an order changed."
+    },
+    {
+     "id": "svc-kafka",
+     "label": "Kafka",
+     "sub": "shop.orders.v1",
+     "shape": "external",
+     "group": "infra",
+     "col": 4,
+     "row": 0,
+     "icon": "onprem.queue.Kafka",
+     "summary": "The topic shop.orders.v1. events/ writes to it and notify/ reads from it as consumer group notify.",
+     "why": "Decouples order changes from the emails they trigger."
+    },
+    {
+     "id": "pg",
+     "label": "PostgreSQL",
+     "sub": "4 tables, Flyway V1-V2",
+     "shape": "store",
+     "group": "infra",
+     "col": 4,
+     "row": 2,
+     "icon": "onprem.database.Postgresql",
+     "file": "src/main/resources/db/migration/",
+     "opens": "erd",
+     "summary": "The database. V1 creates customers, orders and order_lines; V2 adds notifications. Open it to see the data model.",
+     "why": "Orders, their lines and every notification attempt are kept here.",
+     "tags": [
+      "data"
+     ]
+    },
+    {
+     "id": "notify",
+     "label": "notify/",
+     "sub": "NotificationService (Kotlin)",
+     "shape": "box",
+     "group": "notifyg",
+     "col": 5,
+     "row": 1,
+     "file": "src/main/kotlin/com/acme/shop/notify/",
+     "opens": "c-notify",
+     "summary": "A Kafka listener that turns order events into emails: it saves one Notification row per event, calls the mail API and gives up after three attempts. Today no event gets through: see the flow An order event comes back.",
+     "why": "Customers hear about their orders only through this module."
+    },
+    {
+     "id": "mail",
+     "label": "Mail provider API",
+     "sub": "POST /v1/send",
+     "shape": "external",
+     "group": "outside",
+     "col": 6,
+     "row": 1,
+     "summary": "The email API EmailClient posts to. Its base URL comes from a RestClient bean that is not defined in this repo.",
+     "why": "No mail API, no emails; failures are recorded on the Notification row."
+    }
+   ],
+   "edges": [
+    {
+     "from": "api",
+     "to": "order",
+     "label": "place / get / ship / cancel",
+     "kind": "call",
+     "evidence": {
+      "file": "src/main/java/com/acme/shop/order/OrderController.java",
+      "lines": "27",
+      "match": "service.place(body.customerId(), body.lines())"
+     }
+    },
+    {
+     "from": "svc-sqs",
+     "to": "payment",
+     "label": "PaymentConfirmed message",
+     "kind": "queue",
+     "evidence": {
+      "file": "src/main/java/com/acme/shop/payment/PaymentListener.java",
+      "lines": "21",
+      "match": "@SqsListener(\"${shop.payments.queue:payments-confirmed}\")"
+     }
+    },
+    {
+     "from": "payment",
+     "to": "order",
+     "label": "markPaid()",
+     "kind": "call",
+     "evidence": {
+      "file": "src/main/java/com/acme/shop/payment/PaymentListener.java",
+      "lines": "24",
+      "match": "orders.markPaid(message.orderId(), message.paymentRef());"
+     }
+    },
+    {
+     "from": "jobs",
+     "to": "order",
+     "label": "cancelStale()",
+     "kind": "call",
+     "evidence": {
+      "file": "src/main/java/com/acme/shop/jobs/StaleOrderJob.java",
+      "lines": "23",
+      "match": "orders.cancelStale(Instant.now(clock))"
+     }
+    },
+    {
+     "from": "order",
+     "to": "customer",
+     "label": "loads the customer",
+     "kind": "call",
+     "evidence": {
+      "file": "src/main/java/com/acme/shop/order/OrderService.java",
+      "lines": "31",
+      "match": "customers.get(customerId)"
+     }
+    },
+    {
+     "from": "order",
+     "to": "events",
+     "label": "orderPlaced / statusChanged",
+     "kind": "call",
+     "evidence": {
+      "file": "src/main/java/com/acme/shop/order/OrderService.java",
+      "lines": "37",
+      "match": "events.orderPlaced(saved);"
+     }
+    },
+    {
+     "from": "events",
+     "to": "order",
+     "label": "reads Order fields",
+     "kind": "use",
+     "summary": "The publisher imports Order to read its id, total and status, so order/ and events/ depend on each other.",
+     "evidence": {
+      "file": "src/main/java/com/acme/shop/events/OrderEventPublisher.java",
+      "lines": "3",
+      "match": "import com.acme.shop.order.Order;"
+     }
+    },
+    {
+     "from": "events",
+     "to": "svc-kafka",
+     "label": "sends to shop.orders.v1",
+     "kind": "events",
+     "evidence": {
+      "file": "src/main/java/com/acme/shop/events/OrderEventPublisher.java",
+      "lines": "30",
+      "match": "kafka.send(TOPIC, String.valueOf(order.getId()), json);"
+     }
+    },
+    {
+     "from": "svc-kafka",
+     "to": "notify",
+     "label": "onOrderEvent()",
+     "kind": "events",
+     "evidence": {
+      "file": "src/main/kotlin/com/acme/shop/notify/NotificationService.kt",
+      "lines": "20",
+      "match": "@KafkaListener(topics = [OrderEventPublisher.TOPIC], groupId = \"notify\")"
+     }
+    },
+    {
+     "from": "notify",
+     "to": "events",
+     "label": "uses the TOPIC constant",
+     "kind": "use",
+     "summary": "The listener names its topic through OrderEventPublisher.TOPIC, so the Kotlin notifier compiles against the Java publisher class.",
+     "evidence": {
+      "file": "src/main/kotlin/com/acme/shop/notify/NotificationService.kt",
+      "lines": "4",
+      "match": "import com.acme.shop.events.OrderEventPublisher"
+     }
+    },
+    {
+     "from": "notify",
+     "to": "customer",
+     "label": "loads the customer",
+     "kind": "call",
+     "evidence": {
+      "file": "src/main/kotlin/com/acme/shop/notify/NotificationService.kt",
+      "lines": "24",
+      "match": "customers.get(event.customerId)"
+     }
+    },
+    {
+     "from": "notify",
+     "to": "mail",
+     "label": "POST /v1/send",
+     "kind": "http",
+     "evidence": {
+      "file": "src/main/kotlin/com/acme/shop/notify/EmailClient.kt",
+      "lines": "15",
+      "match": ".uri(\"/v1/send\")"
+     }
+    },
+    {
+     "from": "order",
+     "to": "pg",
+     "label": "orders, order_lines",
+     "kind": "db",
+     "evidence": {
+      "file": "src/main/java/com/acme/shop/order/OrderService.java",
+      "lines": "36",
+      "match": "orders.save(order)"
+     }
+    },
+    {
+     "from": "customer",
+     "to": "pg",
+     "label": "customers",
+     "kind": "db",
+     "evidence": {
+      "file": "src/main/java/com/acme/shop/customer/CustomerService.java",
+      "lines": "19",
+      "match": "repository.findById(id)"
+     }
+    },
+    {
+     "from": "notify",
+     "to": "pg",
+     "label": "notifications",
+     "kind": "db",
+     "evidence": {
+      "file": "src/main/kotlin/com/acme/shop/notify/NotificationService.kt",
+      "lines": "25",
+      "match": "notifications.save(Notification("
+     }
+    }
+   ],
+   "flows": [
+    {
+     "id": "place",
+     "name": "Place an order",
+     "description": "POST /orders to a saved order and a Kafka event",
+     "steps": [
+      {
+       "edge": 0,
+       "note": "OrderController.place() passes the customer id and lines to OrderService.place().",
+       "explain": "The request body is a PlaceOrder record: a customerId and a list of LineRequest (sku, quantity, unitPrice). The client sends the unit price; the service does not look it up."
+      },
+      {
+       "edge": 4,
+       "note": "OrderService loads the customer, failing with EntityNotFoundException if the id is unknown.",
+       "explain": "CustomerService.get() is a read-only lookup by id. Then each line is added to a new Order, which checks the quantity is positive and adds the subtotal to the total."
+      },
+      {
+       "edge": 12,
+       "note": "The order is saved; its lines are saved with it.",
+       "explain": "Order.lines is mapped with cascade ALL, so saving the order inserts the order_lines rows too. The status column starts as NEW."
+      },
+      {
+       "edge": 5,
+       "note": "OrderService asks the publisher to announce the new order.",
+       "explain": "orderPlaced() is called inside the same transaction, so the event can go out before the order row is committed."
+      },
+      {
+       "edge": 7,
+       "note": "A placed event goes to shop.orders.v1, keyed by order id.",
+       "explain": "The JSON carries only the type and the total. The client gets back an OrderView with status NEW."
+      }
+     ]
+    },
+    {
+     "id": "pay",
+     "name": "Pay and ship",
+     "description": "SQS payment to PAID, then POST /ship to SHIPPED",
+     "steps": [
+      {
+       "edge": 1,
+       "note": "A PaymentConfirmed message (orderId, paymentRef) arrives on SQS.",
+       "explain": "The @SqsListener method receives it already turned into the PaymentConfirmed record."
+      },
+      {
+       "edge": 2,
+       "note": "PaymentListener calls OrderService.markPaid().",
+       "explain": "markPaid() throws IllegalStateException unless the order is NEW, so a duplicate or late payment for a cancelled order fails loudly."
+      },
+      {
+       "edge": 12,
+       "note": "PAID is written to the orders row when the transaction commits.",
+       "explain": "There is no explicit save(): the order was loaded in this transaction, so JPA flushes the change at commit."
+      },
+      {
+       "edge": 5,
+       "note": "A status event with the payment reference as its note is published.",
+       "explain": "statusChanged() sends type status, the new status and the note."
+      },
+      {
+       "edge": 0,
+       "note": "Later, a client calls POST /orders/{id}/ship.",
+       "explain": "ship() moves PAID to SHIPPED and publishes another status event. If the order is not PAID it silently does nothing and still returns the order, unlike markPaid() and cancel(), which throw."
+      },
+      {
+       "edge": 7,
+       "note": "Each change reaches shop.orders.v1.",
+       "explain": "Both events are keyed by order id, so consumers see PAID before SHIPPED."
+      }
+     ]
+    },
+    {
+     "id": "back",
+     "name": "An order event comes back",
+     "description": "Kafka to the notifier, then email",
+     "steps": [
+      {
+       "edge": 7,
+       "note": "OrderEventPublisher sends an event to shop.orders.v1.",
+       "explain": "Every place, pay, ship and cancel sends one."
+      },
+      {
+       "edge": 8,
+       "note": "NotificationService.onOrderEvent() receives it in consumer group notify.",
+       "explain": "OrderEvent.parse() looks for a type and a customer id in the JSON. The publisher never writes a customer field, so parse() returns null and the listener returns: as committed, no order event becomes an email."
+      },
+      {
+       "edge": 10,
+       "note": "With a customer id, it would load the customer.",
+       "explain": "CustomerService.get() supplies the email address the message goes to."
+      },
+      {
+       "edge": 14,
+       "note": "It saves a QUEUED Notification row for the order.",
+       "explain": "The template name is order-<type>, for example order-placed."
+      },
+      {
+       "edge": 11,
+       "note": "deliver() posts the email to the mail API.",
+       "explain": "A 2xx answer marks it SENT; a 4xx, or a third failed attempt, marks it FAILED; anything else marks it RETRYING."
+      }
+     ]
+    }
+   ]
+  },
+  "c-order": {
+   "type": "map",
+   "level": 3,
+   "title": "order/",
+   "subtitle": "The controller, the service that owns the rules, and the Order entity",
+   "parent": "comp",
+   "groups": [
+    {
+     "id": "g",
+     "label": "order/",
+     "sub": "com.acme.shop.order",
+     "color": "t1"
+    },
+    {
+     "id": "out",
+     "label": "Other packages",
+     "sub": "called by OrderService",
+     "color": "hi"
+    }
+   ],
+   "nodes": [
+    {
+     "id": "ordercontroller-3",
+     "label": "OrderController",
+     "shape": "class",
+     "group": "g",
+     "col": 0,
+     "row": 0,
+     "file": "src/main/java/com/acme/shop/order/OrderController.java",
+     "lines": "14-54",
+     "summary": "Maps the four /orders routes to OrderService and turns each Order into an OrderView of id, status and total.",
+     "members": [
+      {
+       "name": "place()",
+       "opens": "fn-controller-place"
+      },
+      {
+       "name": "get()"
+      },
+      {
+       "name": "ship()"
+      },
+      {
+       "name": "cancel()"
+      }
+     ]
+    },
+    {
+     "id": "orderservice-0",
+     "label": "OrderService",
+     "shape": "class",
+     "group": "g",
+     "col": 1,
+     "row": 0,
+     "focus": true,
+     "file": "src/main/java/com/acme/shop/order/OrderService.java",
+     "lines": "14-86",
+     "summary": "Every use case for an order; each one that changes an order is @Transactional. It checks the current status before changing it, and publishes an event after every change. Every entry point calls it, so its fan-out is on purpose: it is the one facade for order rules.",
+     "members": [
+      {
+       "name": "place()",
+       "opens": "fn-place"
+      },
+      {
+       "name": "markPaid()",
+       "opens": "fn-markpaid"
+      },
+      {
+       "name": "ship()",
+       "opens": "fn-ship"
+      },
+      {
+       "name": "cancel()",
+       "opens": "fn-cancel"
+      },
+      {
+       "name": "cancelStale()",
+       "opens": "fn-cancelstale"
+      }
+     ]
+    },
+    {
+     "id": "order-1",
+     "label": "Order",
+     "shape": "class",
+     "group": "g",
+     "col": 2,
+     "row": 0,
+     "file": "src/main/java/com/acme/shop/order/Order.java",
+     "lines": "23-87",
+     "summary": "The JPA entity for the orders table: customer, status, lines and a running total. setStatus() is package-private, so only code in order/ can change the status.",
+     "members": [
+      {
+       "name": "addLine()"
+      },
+      {
+       "name": "getStatus()"
+      },
+      {
+       "name": "setStatus()"
+      },
+      {
+       "name": "getTotal()"
+      },
+      {
+       "name": "getLines()"
+      }
+     ]
+    },
+    {
+     "id": "orderline-2",
+     "label": "OrderLine",
+     "shape": "class",
+     "group": "g",
+     "col": 3,
+     "row": 0,
+     "file": "src/main/java/com/acme/shop/order/OrderLine.java",
+     "lines": "15-59",
+     "summary": "One SKU, quantity and unit price on an order. Its constructor rejects a quantity of zero or less.",
+     "members": [
+      {
+       "name": "subtotal()"
+      },
+      {
+       "name": "getSku()"
+      },
+      {
+       "name": "getQuantity()"
+      }
+     ]
+    },
+    {
+     "id": "orderrepository-4",
+     "label": "OrderRepository",
+     "shape": "class",
+     "group": "g",
+     "col": 1,
+     "row": 1,
+     "file": "src/main/java/com/acme/shop/order/OrderRepository.java",
+     "lines": "9-21",
+     "summary": "Spring Data repository for orders. findStaleUnpaid() is a JPQL query for NEW orders created before a cutoff; findByCustomerIdOrderByCreatedAtDesc() is declared but nothing calls it.",
+     "members": [
+      {
+       "name": "findStaleUnpaid()"
+      },
+      {
+       "name": "findByCustomerIdOrderByCrea"
+      }
+     ]
+    },
+    {
+     "id": "orderstatus-5",
+     "label": "OrderStatus",
+     "shape": "class",
+     "group": "g",
+     "col": 2,
+     "row": 1,
+     "opens": "life-orderstatus",
+     "file": "src/main/java/com/acme/shop/order/OrderStatus.java",
+     "lines": "7-16",
+     "summary": "The four statuses: NEW, PAID, SHIPPED, CANCELLED. Open it for the lifecycle and the guard on each move.",
+     "members": [
+      {
+       "name": "NEW / PAID"
+      },
+      {
+       "name": "SHIPPED / CANCELLED"
+      },
+      {
+       "name": "isOpen()"
+      }
+     ]
+    },
+    {
+     "id": "x-customers",
+     "label": "CustomerService",
+     "shape": "box",
+     "group": "out",
+     "col": 0,
+     "row": 2,
+     "opens": "c-customer",
+     "file": "src/main/java/com/acme/shop/customer/CustomerService.java",
+     "lines": "8-26",
+     "summary": "Looks up the customer an order is for."
+    },
+    {
+     "id": "x-publisher",
+     "label": "OrderEventPublisher",
+     "shape": "box",
+     "group": "out",
+     "col": 1,
+     "row": 2,
+     "opens": "c-messaging",
+     "file": "src/main/java/com/acme/shop/events/OrderEventPublisher.java",
+     "lines": "8-32",
+     "summary": "Sends the placed and status events to Kafka."
+    }
+   ],
+   "edges": [
+    {
+     "from": "ordercontroller-3",
+     "to": "orderservice-0",
+     "label": "one call per route",
+     "kind": "call",
+     "evidence": {
+      "file": "src/main/java/com/acme/shop/order/OrderController.java",
+      "lines": "27",
+      "match": "service.place(body.customerId(), body.lines())"
+     }
+    },
+    {
+     "from": "orderservice-0",
+     "to": "order-1",
+     "label": "builds and moves",
+     "kind": "call",
+     "evidence": {
+      "file": "src/main/java/com/acme/shop/order/OrderService.java",
+      "lines": "34",
+      "match": "order.addLine(l.sku(), l.quantity(), l.unitPrice());"
+     }
+    },
+    {
+     "from": "order-1",
+     "to": "orderline-2",
+     "label": "creates lines",
+     "kind": "call",
+     "evidence": {
+      "file": "src/main/java/com/acme/shop/order/Order.java",
+      "lines": "55",
+      "match": "OrderLine line = new OrderLine(this, sku, quantity, unitPrice);"
+     }
+    },
+    {
+     "from": "orderline-2",
+     "to": "order-1",
+     "label": "belongs to",
+     "kind": "use",
+     "evidence": {
+      "file": "src/main/java/com/acme/shop/order/OrderLine.java",
+      "lines": "25",
+      "match": "private Order order;"
+     }
+    },
+    {
+     "from": "orderservice-0",
+     "to": "orderrepository-4",
+     "label": "save / findById / stale",
+     "kind": "db",
+     "evidence": {
+      "file": "src/main/java/com/acme/shop/order/OrderService.java",
+      "lines": "36",
+      "match": "orders.save(order)"
+     }
+    },
+    {
+     "from": "orderservice-0",
+     "to": "orderstatus-5",
+     "label": "checks before moving",
+     "kind": "use",
+     "evidence": {
+      "file": "src/main/java/com/acme/shop/order/OrderService.java",
+      "lines": "44",
+      "match": "if (order.getStatus() != OrderStatus.NEW) {"
+     }
+    },
+    {
+     "from": "order-1",
+     "to": "orderstatus-5",
+     "label": "starts as NEW",
+     "kind": "use",
+     "evidence": {
+      "file": "src/main/java/com/acme/shop/order/Order.java",
+      "lines": "37",
+      "match": "private OrderStatus status = OrderStatus.NEW;"
+     }
+    },
+    {
+     "from": "ordercontroller-3",
+     "to": "order-1",
+     "label": "maps to OrderView",
+     "kind": "use",
+     "evidence": {
+      "file": "src/main/java/com/acme/shop/order/OrderController.java",
+      "lines": "50",
+      "match": "static OrderView of(Order o) {"
+     }
+    },
+    {
+     "from": "orderservice-0",
+     "to": "x-customers",
+     "label": "get(customerId)",
+     "kind": "call",
+     "evidence": {
+      "file": "src/main/java/com/acme/shop/order/OrderService.java",
+      "lines": "31",
+      "match": "customers.get(customerId)"
+     }
+    },
+    {
+     "from": "orderservice-0",
+     "to": "x-publisher",
+     "label": "after every change",
+     "kind": "call",
+     "evidence": {
+      "file": "src/main/java/com/acme/shop/order/OrderService.java",
+      "lines": "48",
+      "match": "events.statusChanged(order, paymentRef);"
+     }
+    }
+   ],
+   "flows": [
+    {
+     "id": "place-in",
+     "name": "Place an order, class by class",
+     "description": "controller to service to entity to repository",
+     "steps": [
+      {
+       "edge": 0,
+       "note": "The controller calls OrderService.place().",
+       "explain": "One line: service.place(body.customerId(), body.lines())."
+      },
+      {
+       "edge": 8,
+       "note": "The service loads the customer.",
+       "explain": "An unknown id throws EntityNotFoundException and nothing is saved."
+      },
+      {
+       "edge": 1,
+       "note": "A new Order gets one addLine() per requested line.",
+       "explain": "addLine() adds each line's subtotal to the running total."
+      },
+      {
+       "edge": 2,
+       "note": "Each addLine() creates an OrderLine.",
+       "explain": "The OrderLine constructor throws if the quantity is not positive."
+      },
+      {
+       "edge": 4,
+       "note": "The repository saves the order and, through the cascade, its lines.",
+       "explain": "orders.save(order) returns the saved order with its generated id."
+      },
+      {
+       "edge": 9,
+       "note": "The publisher announces the order.",
+       "explain": "orderPlaced(saved) runs before the transaction commits."
+      }
+     ]
+    }
+   ]
+  },
+  "c-notify": {
+   "type": "map",
+   "level": 3,
+   "title": "notify/",
+   "subtitle": "Kotlin: from a Kafka event to a saved, retried email",
+   "parent": "comp",
+   "groups": [
+    {
+     "id": "g",
+     "label": "notify/",
+     "sub": "com.acme.shop.notify",
+     "color": "t3"
+    },
+    {
+     "id": "out",
+     "label": "Other packages",
+     "sub": "Java",
+     "color": "hi"
+    }
+   ],
+   "nodes": [
+    {
+     "id": "notificationservice-0",
+     "label": "NotificationService",
+     "shape": "class",
+     "group": "g",
+     "col": 0,
+     "row": 0,
+     "focus": true,
+     "file": "src/main/kotlin/com/acme/shop/notify/NotificationService.kt",
+     "lines": "13-55",
+     "summary": "Listens on shop.orders.v1, saves one Notification per usable event and delivers it. skip() and retryAll() exist, but nothing in the repo calls them. It coordinates the whole module, which is why it touches every other class here.",
+     "members": [
+      {
+       "name": "onOrderEvent()",
+       "opens": "fn-onorderevent"
+      },
+      {
+       "name": "deliver()",
+       "opens": "fn-deliver"
+      },
+      {
+       "name": "skip()"
+      },
+      {
+       "name": "retryAll()"
+      }
+     ]
+    },
+    {
+     "id": "orderevent-3",
+     "label": "OrderEvent",
+     "shape": "class",
+     "group": "g",
+     "col": 0,
+     "row": 1,
+     "file": "src/main/kotlin/com/acme/shop/notify/NotificationService.kt",
+     "lines": "58-71",
+     "summary": "The slice of an order event this module needs (order id, customer id, type), read from the JSON with two regexes.",
+     "members": [
+      {
+       "name": "parse()",
+       "opens": "fn-parse"
+      },
+      {
+       "name": "template()"
+      }
+     ]
+    },
+    {
+     "id": "notification-1",
+     "label": "Notification",
+     "shape": "class",
+     "group": "g",
+     "col": 1,
+     "row": 0,
+     "file": "src/main/kotlin/com/acme/shop/notify/Notification.kt",
+     "lines": "17-44",
+     "summary": "The JPA entity for one email about one order: customer, order id, template, delivery state, attempts and when it was sent.",
+     "members": [
+      {
+       "name": "state"
+      },
+      {
+       "name": "attempts"
+      },
+      {
+       "name": "describe()"
+      }
+     ]
+    },
+    {
+     "id": "deliverystate-4",
+     "label": "DeliveryState",
+     "shape": "class",
+     "group": "g",
+     "col": 1,
+     "row": 1,
+     "opens": "life-deliverystate",
+     "file": "src/main/kotlin/com/acme/shop/notify/DeliveryState.kt",
+     "lines": "4-10",
+     "summary": "QUEUED, SENT, RETRYING, FAILED or SKIPPED; each value says whether it is final. Open it for the lifecycle.",
+     "members": [
+      {
+       "name": "QUEUED / RETRYING"
+      },
+      {
+       "name": "SENT / FAILED / SKIPPED"
+      },
+      {
+       "name": "terminal"
+      }
+     ]
+    },
+    {
+     "id": "emailclient-2",
+     "label": "EmailClient",
+     "shape": "class",
+     "group": "g",
+     "col": 2,
+     "row": 0,
+     "file": "src/main/kotlin/com/acme/shop/notify/EmailClient.kt",
+     "lines": "7-22",
+     "summary": "Posts to /v1/send and reports whether the provider accepted the email and whether a failure is permanent (any 4xx). Spring's RestClient throws on 4xx and 5xx unless its bean sets a status handler, so failures may arrive as exceptions instead.",
+     "members": [
+      {
+       "name": "send()"
+      },
+      {
+       "name": "Result"
+      }
+     ]
+    },
+    {
+     "id": "notificationrepository-5",
+     "label": "NotificationRepository",
+     "shape": "class",
+     "group": "g",
+     "col": 2,
+     "row": 1,
+     "file": "src/main/kotlin/com/acme/shop/notify/NotificationRepository.kt",
+     "lines": "5-7",
+     "summary": "Spring Data repository for notifications, plus findByState(), used only by retryAll().",
+     "members": [
+      {
+       "name": "findByState()"
+      },
+      {
+       "name": "JpaRepository"
+      }
+     ]
+    },
+    {
+     "id": "x-customers",
+     "label": "CustomerService",
+     "shape": "box",
+     "group": "out",
+     "col": 3,
+     "row": 0,
+     "opens": "c-customer",
+     "file": "src/main/java/com/acme/shop/customer/CustomerService.java",
+     "lines": "8-26",
+     "summary": "Gives the notifier the customer (and email address) behind an event."
+    },
+    {
+     "id": "x-mail",
+     "label": "Mail provider API",
+     "sub": "POST /v1/send",
+     "shape": "external",
+     "group": "out",
+     "col": 3,
+     "row": 1,
+     "summary": "The email API. Its base URL would be set on a RestClient bean, which this repo does not define."
+    }
+   ],
+   "edges": [
+    {
+     "from": "notificationservice-0",
+     "to": "orderevent-3",
+     "label": "parse(key, payload)",
+     "kind": "call",
+     "evidence": {
+      "file": "src/main/kotlin/com/acme/shop/notify/NotificationService.kt",
+      "lines": "23",
+      "match": "val event = OrderEvent.parse(key, payload) ?: return"
+     }
+    },
+    {
+     "from": "notificationservice-0",
+     "to": "notification-1",
+     "label": "creates and updates",
+     "kind": "call",
+     "evidence": {
+      "file": "src/main/kotlin/com/acme/shop/notify/NotificationService.kt",
+      "lines": "25",
+      "match": "Notification(customer = customer, orderId = event.orderId, template = event.template())"
+     }
+    },
+    {
+     "from": "notificationservice-0",
+     "to": "notificationrepository-5",
+     "label": "save / findByState",
+     "kind": "db",
+     "evidence": {
+      "file": "src/main/kotlin/com/acme/shop/notify/NotificationService.kt",
+      "lines": "25",
+      "match": "notifications.save("
+     }
+    },
+    {
+     "from": "notificationservice-0",
+     "to": "emailclient-2",
+     "label": "send()",
+     "kind": "call",
+     "evidence": {
+      "file": "src/main/kotlin/com/acme/shop/notify/NotificationService.kt",
+      "lines": "34",
+      "match": "email.send(n.customer.email, n.template, mapOf(\"order\" to n.orderId.toString()))"
+     }
+    },
+    {
+     "from": "notificationservice-0",
+     "to": "deliverystate-4",
+     "label": "moves the state",
+     "kind": "use",
+     "evidence": {
+      "file": "src/main/kotlin/com/acme/shop/notify/NotificationService.kt",
+      "lines": "32",
+      "match": "DeliveryState.QUEUED, DeliveryState.RETRYING -> {"
+     }
+    },
+    {
+     "from": "notification-1",
+     "to": "deliverystate-4",
+     "label": "starts QUEUED",
+     "kind": "use",
+     "evidence": {
+      "file": "src/main/kotlin/com/acme/shop/notify/Notification.kt",
+      "lines": "36",
+      "match": "var state: DeliveryState = DeliveryState.QUEUED,"
+     }
+    },
+    {
+     "from": "notificationservice-0",
+     "to": "x-customers",
+     "label": "get(customerId)",
+     "kind": "call",
+     "evidence": {
+      "file": "src/main/kotlin/com/acme/shop/notify/NotificationService.kt",
+      "lines": "24",
+      "match": "customers.get(event.customerId)"
+     }
+    },
+    {
+     "from": "emailclient-2",
+     "to": "x-mail",
+     "label": "POST /v1/send",
+     "kind": "http",
+     "evidence": {
+      "file": "src/main/kotlin/com/acme/shop/notify/EmailClient.kt",
+      "lines": "15",
+      "match": ".uri(\"/v1/send\")"
+     }
+    }
+   ],
+   "flows": [
+    {
+     "id": "deliver",
+     "name": "Turn an event into an email",
+     "description": "parse, save, send, record the result",
+     "steps": [
+      {
+       "edge": 0,
+       "note": "onOrderEvent() parses the Kafka key and payload.",
+       "explain": "parse() returns null when the JSON has no type or no customer id, and the listener stops. The current publisher never writes a customer id."
+      },
+      {
+       "edge": 6,
+       "note": "It loads the customer for the event.",
+       "explain": "CustomerService.get() throws if the id is unknown, which fails the listener's transaction."
+      },
+      {
+       "edge": 2,
+       "note": "It saves a new QUEUED Notification.",
+       "explain": "One row per event, template order-<type>."
+      },
+      {
+       "edge": 3,
+       "note": "deliver() adds an attempt and calls EmailClient.send().",
+       "explain": "Only QUEUED or RETRYING notifications are sent; any other state is left as it is."
+      },
+      {
+       "edge": 7,
+       "note": "EmailClient posts the message to /v1/send.",
+       "explain": "The answer becomes Result(accepted, permanent): 2xx is accepted, 4xx is permanent."
+      },
+      {
+       "edge": 4,
+       "note": "deliver() records SENT, FAILED or RETRYING.",
+       "explain": "FAILED after a permanent error or the third attempt. RETRYING rows are only sent again by retryAll(), which nothing calls."
+      }
+     ]
+    }
+   ]
+  },
+  "c-customer": {
+   "type": "map",
+   "level": 3,
+   "title": "customer/",
+   "subtitle": "The Customer entity and the one service that reads it",
+   "parent": "comp",
+   "groups": [
+    {
+     "id": "callers",
+     "label": "Callers",
+     "sub": "other packages",
+     "color": "hi"
+    },
+    {
+     "id": "g",
+     "label": "customer/",
+     "sub": "com.acme.shop.customer",
+     "color": "t1"
+    }
+   ],
+   "nodes": [
+    {
+     "id": "x-orderservice",
+     "label": "OrderService",
+     "shape": "box",
+     "group": "callers",
+     "col": 0,
+     "row": 0,
+     "opens": "c-order",
+     "file": "src/main/java/com/acme/shop/order/OrderService.java",
+     "lines": "14-86",
+     "summary": "Loads the customer before it builds an order."
+    },
+    {
+     "id": "x-notifyservice",
+     "label": "NotificationService",
+     "shape": "box",
+     "group": "callers",
+     "col": 0,
+     "row": 1,
+     "opens": "c-notify",
+     "file": "src/main/kotlin/com/acme/shop/notify/NotificationService.kt",
+     "lines": "13-55",
+     "summary": "Loads the customer an email goes to."
+    },
+    {
+     "id": "customerservice-1",
+     "label": "CustomerService",
+     "shape": "class",
+     "group": "g",
+     "col": 1,
+     "row": 0,
+     "focus": true,
+     "file": "src/main/java/com/acme/shop/customer/CustomerService.java",
+     "lines": "8-26",
+     "summary": "The only class that touches CustomerRepository. get() looks a customer up by id; register() finds by email or creates one, but nothing in the repo calls it.",
+     "members": [
+      {
+       "name": "get()"
+      },
+      {
+       "name": "register()"
+      }
+     ]
+    },
+    {
+     "id": "customer-0",
+     "label": "Customer",
+     "shape": "class",
+     "group": "g",
+     "col": 2,
+     "row": 0,
+     "file": "src/main/java/com/acme/shop/customer/Customer.java",
+     "lines": "11-43",
+     "summary": "The JPA entity for the customers table: id, a unique email and a display name. It does not list its orders; orders point at it.",
+     "members": [
+      {
+       "name": "getId()"
+      },
+      {
+       "name": "getEmail()"
+      },
+      {
+       "name": "getDisplayName()"
+      }
+     ]
+    },
+    {
+     "id": "customerrepository-2",
+     "label": "CustomerRepository",
+     "shape": "class",
+     "group": "g",
+     "col": 1,
+     "row": 1,
+     "file": "src/main/java/com/acme/shop/customer/CustomerRepository.java",
+     "lines": "6-9",
+     "summary": "Spring Data repository for customers, plus findByEmail() for register().",
+     "members": [
+      {
+       "name": "findByEmail()"
+      },
+      {
+       "name": "JpaRepository"
+      }
+     ]
+    }
+   ],
+   "edges": [
+    {
+     "from": "x-orderservice",
+     "to": "customerservice-1",
+     "label": "get(customerId)",
+     "kind": "call",
+     "evidence": {
+      "file": "src/main/java/com/acme/shop/order/OrderService.java",
+      "lines": "31",
+      "match": "customers.get(customerId)"
+     }
+    },
+    {
+     "from": "x-notifyservice",
+     "to": "customerservice-1",
+     "label": "get(customerId)",
+     "kind": "call",
+     "evidence": {
+      "file": "src/main/kotlin/com/acme/shop/notify/NotificationService.kt",
+      "lines": "24",
+      "match": "customers.get(event.customerId)"
+     }
+    },
+    {
+     "from": "customerservice-1",
+     "to": "customerrepository-2",
+     "label": "findById / findByEmail",
+     "kind": "db",
+     "evidence": {
+      "file": "src/main/java/com/acme/shop/customer/CustomerService.java",
+      "lines": "19",
+      "match": "repository.findById(id)"
+     }
+    },
+    {
+     "from": "customerservice-1",
+     "to": "customer-0",
+     "label": "returns / creates",
+     "kind": "use",
+     "evidence": {
+      "file": "src/main/java/com/acme/shop/customer/CustomerService.java",
+      "lines": "24",
+      "match": "new Customer(email, displayName)"
+     }
+    }
+   ]
+  },
+  "erd": {
+   "type": "erd",
+   "level": 3,
+   "title": "Data model",
+   "subtitle": "Four JPA entities, checked against the Flyway migrations; notifications.order_id is a plain column in Kotlin and a foreign key only in SQL",
+   "parent": "comp",
+   "entities": [
+    {
+     "id": "order",
+     "label": "Order",
+     "file": "src/main/java/com/acme/shop/order/Order.java",
+     "lines": "23-87",
+     "fields": [
+      {
+       "name": "id",
+       "type": "Long",
+       "pk": true
+      },
+      {
+       "name": "customer",
+       "type": "Customer",
+       "nullable": false,
+       "fk": "customer"
+      },
+      {
+       "name": "status",
+       "type": "OrderStatus",
+       "nullable": false
+      },
+      {
+       "name": "total",
+       "type": "BigDecimal",
+       "nullable": false
+      },
+      {
+       "name": "createdAt",
+       "type": "Instant",
+       "nullable": false
+      }
+     ],
+     "table": "orders"
+    },
+    {
+     "id": "customer",
+     "label": "Customer",
+     "file": "src/main/java/com/acme/shop/customer/Customer.java",
+     "lines": "11-43",
+     "fields": [
+      {
+       "name": "id",
+       "type": "Long",
+       "pk": true
+      },
+      {
+       "name": "email",
+       "type": "String",
+       "nullable": false
+      },
+      {
+       "name": "displayName",
+       "type": "String",
+       "nullable": false
+      }
+     ],
+     "table": "customers"
+    },
+    {
+     "id": "notification",
+     "label": "Notification",
+     "file": "src/main/kotlin/com/acme/shop/notify/Notification.kt",
+     "lines": "17-44",
+     "fields": [
+      {
+       "name": "id",
+       "type": "Long",
+       "pk": true
+      },
+      {
+       "name": "customer",
+       "type": "Customer",
+       "nullable": false,
+       "fk": "customer"
+      },
+      {
+       "name": "orderId",
+       "type": "Long",
+       "nullable": false,
+       "fk": "order"
+      },
+      {
+       "name": "template",
+       "type": "String",
+       "nullable": false
+      },
+      {
+       "name": "state",
+       "type": "DeliveryState",
+       "nullable": false
+      },
+      {
+       "name": "attempts",
+       "type": "Int",
+       "nullable": false
+      },
+      {
+       "name": "sentAt",
+       "type": "Instant"
+      }
+     ],
+     "table": "notifications"
+    },
+    {
+     "id": "orderline",
+     "label": "OrderLine",
+     "file": "src/main/java/com/acme/shop/order/OrderLine.java",
+     "lines": "15-59",
+     "fields": [
+      {
+       "name": "id",
+       "type": "Long",
+       "pk": true
+      },
+      {
+       "name": "order",
+       "type": "Order",
+       "nullable": false,
+       "fk": "order"
+      },
+      {
+       "name": "sku",
+       "type": "String",
+       "nullable": false
+      },
+      {
+       "name": "quantity",
+       "type": "int",
+       "nullable": false
+      },
+      {
+       "name": "unitPrice",
+       "type": "BigDecimal",
+       "nullable": false
+      }
+     ],
+     "table": "order_lines"
+    }
+   ],
+   "relations": [
+    {
+     "from": "order",
+     "to": "customer",
+     "card": "n-1",
+     "label": "placed by",
+     "evidence": {
+      "file": "src/main/java/com/acme/shop/order/Order.java",
+      "lines": "31",
+      "match": "@ManyToOne(fetch = FetchType.LAZY, optional = false)"
+     }
+    },
+    {
+     "from": "orderline",
+     "to": "order",
+     "card": "n-1",
+     "label": "line of",
+     "evidence": {
+      "file": "src/main/java/com/acme/shop/order/OrderLine.java",
+      "lines": "23",
+      "match": "@ManyToOne(fetch = FetchType.LAZY)"
+     }
+    },
+    {
+     "from": "notification",
+     "to": "customer",
+     "card": "n-1",
+     "label": "sent to",
+     "evidence": {
+      "file": "src/main/kotlin/com/acme/shop/notify/Notification.kt",
+      "lines": "24",
+      "match": "@ManyToOne(optional = false)"
+     }
+    },
+    {
+     "from": "notification",
+     "to": "order",
+     "card": "n-1",
+     "label": "about",
+     "evidence": {
+      "file": "src/main/resources/db/migration/V2__notifications.sql",
+      "lines": "17",
+      "match": "ADD CONSTRAINT notifications_order_fk FOREIGN KEY (order_id) REFERENCES orders (id);"
+     }
+    }
+   ]
+  },
+  "life-deliverystate": {
+   "type": "lifecycle",
+   "level": 3,
+   "title": "Notification delivery",
+   "subtitle": "deliver() marks SENT on a 2xx, gives up (FAILED) on a 4xx or the 3rd attempt, else RETRYING; skip() and retryAll() have no callers",
+   "parent": "c-notify",
+   "file": "src/main/kotlin/com/acme/shop/notify/DeliveryState.kt",
+   "lines": "4-10",
+   "states": [
+    {
+     "id": "queued",
+     "label": "QUEUED",
+     "initial": true
+    },
+    {
+     "id": "sent",
+     "label": "SENT",
+     "final": true
+    },
+    {
+     "id": "retrying",
+     "label": "RETRYING"
+    },
+    {
+     "id": "failed",
+     "label": "FAILED",
+     "final": true
+    },
+    {
+     "id": "skipped",
+     "label": "SKIPPED",
+     "final": true
+    }
+   ],
+   "transitions": [
+    {
+     "from": "queued",
+     "to": "sent",
+     "label": "accepted",
+     "evidence": {
+      "file": "src/main/kotlin/com/acme/shop/notify/NotificationService.kt",
+      "lines": "36",
+      "match": "state = DeliveryState.SENT"
+     }
+    },
+    {
+     "from": "retrying",
+     "to": "sent",
+     "label": "accepted",
+     "evidence": {
+      "file": "src/main/kotlin/com/acme/shop/notify/NotificationService.kt",
+      "lines": "36",
+      "match": "state = DeliveryState.SENT"
+     }
+    },
+    {
+     "from": "queued",
+     "to": "failed",
+     "label": "gives up",
+     "evidence": {
+      "file": "src/main/kotlin/com/acme/shop/notify/NotificationService.kt",
+      "lines": "39",
+      "match": "state = DeliveryState.FAILED"
+     }
+    },
+    {
+     "from": "retrying",
+     "to": "failed",
+     "label": "gives up",
+     "evidence": {
+      "file": "src/main/kotlin/com/acme/shop/notify/NotificationService.kt",
+      "lines": "39",
+      "match": "state = DeliveryState.FAILED"
+     }
+    },
+    {
+     "from": "queued",
+     "to": "retrying",
+     "label": "will retry",
+     "evidence": {
+      "file": "src/main/kotlin/com/acme/shop/notify/NotificationService.kt",
+      "lines": "41",
+      "match": "state = DeliveryState.RETRYING"
+     }
+    },
+    {
+     "from": "queued",
+     "to": "skipped",
+     "label": "skip()",
+     "evidence": {
+      "file": "src/main/kotlin/com/acme/shop/notify/NotificationService.kt",
+      "lines": "51",
+      "match": "state = DeliveryState.SKIPPED"
+     }
+    }
+   ]
+  },
+  "life-orderstatus": {
+   "type": "lifecycle",
+   "level": 3,
+   "title": "Order lifecycle",
+   "subtitle": "markPaid() (from SQS) moves NEW to PAID, ship() (POST /ship) PAID to SHIPPED, cancel() (POST /cancel or the nightly job) NEW or PAID to CANCELLED",
+   "parent": "c-order",
+   "file": "src/main/java/com/acme/shop/order/OrderStatus.java",
+   "lines": "7-16",
+   "states": [
+    {
+     "id": "new",
+     "label": "NEW",
+     "initial": true
+    },
+    {
+     "id": "paid",
+     "label": "PAID"
+    },
+    {
+     "id": "shipped",
+     "label": "SHIPPED",
+     "final": true
+    },
+    {
+     "id": "cancelled",
+     "label": "CANCELLED",
+     "final": true
+    }
+   ],
+   "transitions": [
+    {
+     "from": "new",
+     "to": "paid",
+     "label": "markPaid()",
+     "evidence": {
+      "file": "src/main/java/com/acme/shop/order/OrderService.java",
+      "lines": "47",
+      "match": "setStatus(OrderStatus.PAID)"
+     }
+    },
+    {
+     "from": "paid",
+     "to": "shipped",
+     "label": "ship()",
+     "evidence": {
+      "file": "src/main/java/com/acme/shop/order/OrderService.java",
+      "lines": "56",
+      "match": "setStatus(OrderStatus.SHIPPED)"
+     }
+    },
+    {
+     "from": "new",
+     "to": "cancelled",
+     "label": "cancel()",
+     "evidence": {
+      "file": "src/main/java/com/acme/shop/order/OrderService.java",
+      "lines": "66",
+      "match": "setStatus(OrderStatus.CANCELLED)"
+     }
+    },
+    {
+     "from": "paid",
+     "to": "cancelled",
+     "label": "cancel()",
+     "evidence": {
+      "file": "src/main/java/com/acme/shop/order/OrderService.java",
+      "lines": "66",
+      "match": "setStatus(OrderStatus.CANCELLED)"
+     }
+    }
+   ]
+  },
+  "c-messaging": {
+   "type": "map",
+   "level": 3,
+   "title": "Payments, jobs and events",
+   "subtitle": "The SQS listener, the nightly job and the Kafka publisher around OrderService",
+   "parent": "comp",
+   "groups": [
+    {
+     "id": "in",
+     "label": "Inbound",
+     "sub": "AWS",
+     "color": "hi"
+    },
+    {
+     "id": "g",
+     "label": "payment/ and jobs/",
+     "sub": "ways in",
+     "color": "flow"
+    },
+    {
+     "id": "core",
+     "label": "order/",
+     "sub": "the rules",
+     "color": "t1"
+    },
+    {
+     "id": "ev",
+     "label": "events/",
+     "sub": "the way out",
+     "color": "t2"
+    },
+    {
+     "id": "out",
+     "label": "Kafka",
+     "sub": "shop.orders.v1",
+     "color": "hi"
+    }
+   ],
+   "nodes": [
+    {
+     "id": "sqs",
+     "label": "Amazon SQS",
+     "sub": "payments-confirmed",
+     "shape": "external",
+     "group": "in",
+     "col": 0,
+     "row": 0,
+     "icon": "aws.integration.SQS",
+     "summary": "Payment confirmations from the payment provider."
+    },
+    {
+     "id": "paymentlistener",
+     "label": "PaymentListener",
+     "shape": "class",
+     "group": "g",
+     "col": 1,
+     "row": 0,
+     "file": "src/main/java/com/acme/shop/payment/PaymentListener.java",
+     "lines": "10-28",
+     "summary": "Receives PaymentConfirmed (orderId, paymentRef), logs the reference and marks the order paid.",
+     "members": [
+      {
+       "name": "onPayment()",
+       "opens": "fn-onpayment"
+      },
+      {
+       "name": "PaymentConfirmed"
+      }
+     ]
+    },
+    {
+     "id": "staleorderjob",
+     "label": "StaleOrderJob",
+     "shape": "class",
+     "group": "g",
+     "col": 1,
+     "row": 1,
+     "file": "src/main/java/com/acme/shop/jobs/StaleOrderJob.java",
+     "lines": "10-28",
+     "summary": "Runs at 02:00 every day (cron 0 0 2 * * *) and prints how many unpaid orders it cancelled, if any. It needs a java.time.Clock bean, which this repo does not define.",
+     "members": [
+      {
+       "name": "run()"
+      }
+     ]
+    },
+    {
+     "id": "orderservice",
+     "label": "OrderService",
+     "shape": "box",
+     "group": "core",
+     "col": 2,
+     "row": 0,
+     "opens": "c-order",
+     "file": "src/main/java/com/acme/shop/order/OrderService.java",
+     "lines": "14-86",
+     "summary": "Owns the status rules; see order/."
+    },
+    {
+     "id": "publisher",
+     "label": "OrderEventPublisher",
+     "shape": "class",
+     "group": "ev",
+     "col": 3,
+     "row": 0,
+     "focus": true,
+     "file": "src/main/java/com/acme/shop/events/OrderEventPublisher.java",
+     "lines": "8-32",
+     "summary": "Builds the JSON by hand and sends it to shop.orders.v1 with the order id as the key. Placed events carry type and total; status events carry the status and a note.",
+     "members": [
+      {
+       "name": "orderPlaced()"
+      },
+      {
+       "name": "statusChanged()"
+      },
+      {
+       "name": "send()"
+      },
+      {
+       "name": "TOPIC"
+      }
+     ]
+    },
+    {
+     "id": "kafka",
+     "label": "Kafka",
+     "sub": "shop.orders.v1",
+     "shape": "external",
+     "group": "out",
+     "col": 4,
+     "row": 0,
+     "icon": "onprem.queue.Kafka",
+     "summary": "Read back by notify/ (consumer group notify)."
+    }
+   ],
+   "edges": [
+    {
+     "from": "sqs",
+     "to": "paymentlistener",
+     "label": "PaymentConfirmed",
+     "kind": "queue",
+     "evidence": {
+      "file": "src/main/java/com/acme/shop/payment/PaymentListener.java",
+      "lines": "21",
+      "match": "@SqsListener(\"${shop.payments.queue:payments-confirmed}\")"
+     }
+    },
+    {
+     "from": "paymentlistener",
+     "to": "orderservice",
+     "label": "markPaid()",
+     "kind": "call",
+     "evidence": {
+      "file": "src/main/java/com/acme/shop/payment/PaymentListener.java",
+      "lines": "24",
+      "match": "orders.markPaid(message.orderId(), message.paymentRef());"
+     }
+    },
+    {
+     "from": "staleorderjob",
+     "to": "orderservice",
+     "label": "cancelStale(now)",
+     "kind": "call",
+     "evidence": {
+      "file": "src/main/java/com/acme/shop/jobs/StaleOrderJob.java",
+      "lines": "23",
+      "match": "orders.cancelStale(Instant.now(clock))"
+     }
+    },
+    {
+     "from": "orderservice",
+     "to": "publisher",
+     "label": "statusChanged()",
+     "kind": "call",
+     "evidence": {
+      "file": "src/main/java/com/acme/shop/order/OrderService.java",
+      "lines": "69",
+      "match": "events.statusChanged(order, reason);"
+     }
+    },
+    {
+     "from": "publisher",
+     "to": "kafka",
+     "label": "send(TOPIC, orderId, json)",
+     "kind": "events",
+     "evidence": {
+      "file": "src/main/java/com/acme/shop/events/OrderEventPublisher.java",
+      "lines": "30",
+      "match": "kafka.send(TOPIC, String.valueOf(order.getId()), json);"
+     }
+    }
+   ],
+   "flows": [
+    {
+     "id": "nightly",
+     "name": "The nightly clean-up",
+     "description": "02:00: cancel orders unpaid for 24 hours",
+     "steps": [
+      {
+       "edge": 2,
+       "note": "At 02:00 StaleOrderJob calls cancelStale() with the current time.",
+       "explain": "The time comes from an injected Clock, so a test can fix it."
+      },
+      {
+       "edge": 3,
+       "note": "OrderService cancels each NEW order older than 24 hours and publishes a status event for it.",
+       "explain": "findStaleUnpaid() selects NEW orders created before now minus the 24-hour PAYMENT_WINDOW; each goes through cancel() with the note payment window expired."
+      },
+      {
+       "edge": 4,
+       "note": "Every cancellation is announced on shop.orders.v1.",
+       "explain": "One message per cancelled order, keyed by its id."
+      }
+     ]
+    },
+    {
+     "id": "paid",
+     "name": "A payment arrives",
+     "description": "SQS to PAID to Kafka",
+     "steps": [
+      {
+       "edge": 0,
+       "note": "SQS delivers a PaymentConfirmed message.",
+       "explain": "The queue name is shop.payments.queue, defaulting to payments-confirmed."
+      },
+      {
+       "edge": 1,
+       "note": "PaymentListener calls markPaid(orderId, paymentRef).",
+       "explain": "If the order is not NEW, markPaid() throws and the message is not acknowledged."
+      },
+      {
+       "edge": 3,
+       "note": "OrderService publishes the PAID status with the payment reference.",
+       "explain": "The same statusChanged() call every move uses."
+      },
+      {
+       "edge": 4,
+       "note": "The event reaches Kafka.",
+       "explain": "Keyed by order id."
+      }
+     ]
+    }
+   ]
+  },
+  "fn-controller-place": {
+   "type": "detail",
+   "level": 4,
+   "title": "OrderController.place()",
+   "parent": "c-order",
+   "file": "src/main/java/com/acme/shop/order/OrderController.java",
+   "lines": "24-28",
+   "signature": "public OrderView place(@RequestBody PlaceOrder body)",
+   "summary": "The POST /orders route. It answers 201 Created with the new order's id, status and total. All the work happens in OrderService.place(); the controller only unpacks the body and packs the reply.",
+   "steps": [
+    "reads the PlaceOrder body (customerId, lines)",
+    "calls OrderService.place()",
+    "wraps the result in an OrderView"
+   ],
+   "calledBy": [],
+   "calls": [
+    {
+     "label": "OrderService.place()",
+     "opens": "fn-place",
+     "match": "service.place("
+    },
+    {
+     "label": "OrderView.of()"
+    }
+   ]
+  },
+  "fn-place": {
+   "type": "detail",
+   "level": 4,
+   "title": "OrderService.place()",
+   "parent": "c-order",
+   "file": "src/main/java/com/acme/shop/order/OrderService.java",
+   "lines": "29-39",
+   "signature": "public Order place(Long customerId, List<LineRequest> lines)",
+   "summary": "Creates an order for an existing customer, all in one transaction. The prices come from the request: nothing here checks them against a catalogue. The placed event is sent before the transaction commits, so a consumer could see it for an order whose transaction is then rolled back.",
+   "steps": [
+    "loads the customer (throws if unknown)",
+    "creates a NEW Order",
+    "adds each requested line, growing the total",
+    "saves the order and its lines",
+    "publishes orderPlaced"
+   ],
+   "calledBy": [
+    {
+     "label": "OrderController.place()",
+     "opens": "fn-controller-place",
+     "match": "service.place("
+    }
+   ],
+   "calls": [
+    {
+     "label": "CustomerService.get()",
+     "match": "customers.get(customerId)"
+    },
+    {
+     "label": "Order.addLine()"
+    },
+    {
+     "label": "OrderRepository.save()",
+     "match": "orders.save(order)"
+    },
+    {
+     "label": "OrderEventPublisher.orderPlaced()",
+     "match": "events.orderPlaced(saved)"
+    }
+   ]
+  },
+  "fn-markpaid": {
+   "type": "detail",
+   "level": 4,
+   "title": "OrderService.markPaid()",
+   "parent": "c-order",
+   "file": "src/main/java/com/acme/shop/order/OrderService.java",
+   "lines": "41-50",
+   "signature": "public Order markPaid(Long orderId, String paymentRef)",
+   "summary": "Moves an order from NEW to PAID when a payment is confirmed. Anything not NEW is refused with IllegalStateException, so a second confirmation, or a payment for an order the nightly job already cancelled, fails instead of reopening it.",
+   "steps": [
+    "loads the order",
+    "throws unless the status is NEW",
+    "sets PAID",
+    "publishes a status event with the payment reference"
+   ],
+   "calledBy": [
+    {
+     "label": "PaymentListener.onPayment()",
+     "opens": "fn-onpayment",
+     "match": "orders.markPaid("
+    }
+   ],
+   "calls": [
+    {
+     "label": "OrderService.get()",
+     "match": "get(orderId)"
+    },
+    {
+     "label": "Order.setStatus()",
+     "match": "order.setStatus(OrderStatus.PAID)"
+    },
+    {
+     "label": "OrderEventPublisher.statusChanged()",
+     "match": "events.statusChanged(order, paymentRef)"
+    }
+   ]
+  },
+  "fn-ship": {
+   "type": "detail",
+   "level": 4,
+   "title": "OrderService.ship()",
+   "parent": "c-order",
+   "file": "src/main/java/com/acme/shop/order/OrderService.java",
+   "lines": "52-60",
+   "signature": "public Order ship(Long orderId)",
+   "summary": "Moves a PAID order to SHIPPED and publishes the change. Unlike markPaid() and cancel(), it does not throw for any other status: it does nothing and returns the order unchanged, so a client must read the returned status to know whether it shipped.",
+   "steps": [
+    "loads the order",
+    "if PAID: sets SHIPPED and publishes",
+    "otherwise: returns it untouched"
+   ],
+   "calledBy": [
+    {
+     "label": "OrderController.ship()",
+     "match": "service.ship(id)"
+    }
+   ],
+   "calls": [
+    {
+     "label": "OrderService.get()",
+     "match": "get(orderId)"
+    },
+    {
+     "label": "Order.setStatus()",
+     "match": "order.setStatus(OrderStatus.SHIPPED)"
+    },
+    {
+     "label": "OrderEventPublisher.statusChanged()",
+     "match": "events.statusChanged(order, null)"
+    }
+   ]
+  },
+  "fn-cancel": {
+   "type": "detail",
+   "level": 4,
+   "title": "OrderService.cancel()",
+   "parent": "c-order",
+   "file": "src/main/java/com/acme/shop/order/OrderService.java",
+   "lines": "62-71",
+   "signature": "public Order cancel(Long orderId, String reason)",
+   "summary": "Cancels an order that is NEW or PAID and publishes the reason. A SHIPPED or CANCELLED order cannot be cancelled. Cancelling a PAID order does not refund anything; there is no refund code in the repo.",
+   "steps": [
+    "loads the order",
+    "NEW or PAID: sets CANCELLED",
+    "anything else: throws IllegalStateException",
+    "publishes a status event with the reason"
+   ],
+   "calledBy": [
+    {
+     "label": "OrderController.cancel()",
+     "match": "service.cancel(id, reason)"
+    },
+    {
+     "label": "OrderService.cancelStale()",
+     "opens": "fn-cancelstale",
+     "match": "cancel(o.getId()"
+    }
+   ],
+   "calls": [
+    {
+     "label": "OrderService.get()",
+     "match": "get(orderId)"
+    },
+    {
+     "label": "Order.setStatus()",
+     "match": "order.setStatus(OrderStatus.CANCELLED)"
+    },
+    {
+     "label": "OrderEventPublisher.statusChanged()",
+     "match": "events.statusChanged(order, reason)"
+    }
+   ]
+  },
+  "fn-cancelstale": {
+   "type": "detail",
+   "level": 4,
+   "title": "OrderService.cancelStale()",
+   "parent": "c-order",
+   "file": "src/main/java/com/acme/shop/order/OrderService.java",
+   "lines": "74-79",
+   "signature": "public int cancelStale(Instant now)",
+   "summary": "The nightly clean-up. It finds NEW orders created more than 24 hours before now and cancels each through cancel() with the note payment window expired, and returns how many it cancelled. cancel() is called on this, so the whole batch runs in cancelStale()'s single transaction.",
+   "steps": [
+    "asks OrderRepository for NEW orders older than now minus 24 hours",
+    "calls cancel() for each",
+    "returns the count"
+   ],
+   "calledBy": [
+    {
+     "label": "StaleOrderJob.run()",
+     "match": "orders.cancelStale("
+    }
+   ],
+   "calls": [
+    {
+     "label": "OrderRepository.findStaleUnpaid()"
+    },
+    {
+     "label": "OrderService.cancel()",
+     "opens": "fn-cancel",
+     "match": "cancel(o.getId()"
+    }
+   ]
+  },
+  "fn-onpayment": {
+   "type": "detail",
+   "level": 4,
+   "title": "PaymentListener.onPayment()",
+   "parent": "c-messaging",
+   "file": "src/main/java/com/acme/shop/payment/PaymentListener.java",
+   "lines": "21-25",
+   "signature": "public void onPayment(PaymentConfirmed message)",
+   "summary": "The SQS entry point for payments. It logs the payment reference (not the order id) and hands both ids to OrderService.markPaid(). It has no error handling of its own: if markPaid() throws, the exception goes back to the SQS listener container.",
+   "steps": [
+    "logs the payment reference",
+    "calls OrderService.markPaid(orderId, paymentRef)"
+   ],
+   "calledBy": [],
+   "calls": [
+    {
+     "label": "OrderService.markPaid()",
+     "opens": "fn-markpaid",
+     "match": "orders.markPaid("
+    }
+   ]
+  },
+  "fn-onorderevent": {
+   "type": "detail",
+   "level": 4,
+   "title": "NotificationService.onOrderEvent()",
+   "parent": "c-notify",
+   "file": "src/main/kotlin/com/acme/shop/notify/NotificationService.kt",
+   "lines": "20-27",
+   "signature": "fun onOrderEvent(key: String, payload: String)",
+   "summary": "The Kafka entry point for emails, in consumer group notify. It parses the event, loads the customer, saves a QUEUED Notification and delivers it at once. Because parse() needs a customer id the publisher never sends, it currently returns at the first line for every event.",
+   "steps": [
+    "parses key and payload into an OrderEvent, or returns",
+    "loads the customer",
+    "saves a new Notification",
+    "calls deliver()"
+   ],
+   "calledBy": [],
+   "calls": [
+    {
+     "label": "OrderEvent.parse()",
+     "opens": "fn-parse",
+     "match": "OrderEvent.parse(key, payload)"
+    },
+    {
+     "label": "CustomerService.get()",
+     "match": "customers.get(event.customerId)"
+    },
+    {
+     "label": "NotificationRepository.save()",
+     "match": "notifications.save("
+    },
+    {
+     "label": "NotificationService.deliver()",
+     "opens": "fn-deliver",
+     "match": "deliver(n)"
+    }
+   ]
+  },
+  "fn-parse": {
+   "type": "detail",
+   "level": 4,
+   "title": "OrderEvent.parse()",
+   "parent": "c-notify",
+   "file": "src/main/kotlin/com/acme/shop/notify/NotificationService.kt",
+   "lines": "65-69",
+   "signature": "fun parse(key: String, json: String): OrderEvent?",
+   "summary": "Reads the type and the customer id out of the event JSON with two regexes and takes the order id from the Kafka key. OrderEventPublisher writes \"type\", \"total\", \"status\" and \"note\" but never \"customer\", so this returns null for every event the service publishes today. This is the line to fix before notifications can work.",
+   "steps": [
+    "finds \"type\":\"...\" or returns null",
+    "finds \"customer\":<digits> or returns null",
+    "builds OrderEvent(orderId from the key, customerId, type)"
+   ],
+   "calledBy": [
+    {
+     "label": "NotificationService.onOrderEvent()",
+     "opens": "fn-onorderevent",
+     "match": "OrderEvent.parse(key, payload)"
+    }
+   ],
+   "calls": [
+    {
+     "label": "Regex.find()",
+     "match": "TYPE.find(json)"
+    }
+   ]
+  },
+  "fn-deliver": {
+   "type": "detail",
+   "level": 4,
+   "title": "NotificationService.deliver()",
+   "parent": "c-notify",
+   "file": "src/main/kotlin/com/acme/shop/notify/NotificationService.kt",
+   "lines": "29-46",
+   "signature": "fun deliver(n: Notification)",
+   "summary": "Sends one notification and records the result. Only QUEUED and RETRYING notifications are sent; it counts the attempt first, then marks SENT on a 2xx, FAILED on a 4xx or after the third attempt, and RETRYING otherwise. Nothing schedules a retry: retryAll() exists but has no caller. Spring's RestClient throws on 4xx and 5xx by default, so unless the RestClient bean (not in this repo) sets a status handler, a failed send throws here instead of being recorded.",
+   "steps": [
+    "skips notifications already in a final state",
+    "adds one to attempts",
+    "calls EmailClient.send()",
+    "sets SENT and sentAt, FAILED, or RETRYING"
+   ],
+   "calledBy": [
+    {
+     "label": "NotificationService.onOrderEvent()",
+     "opens": "fn-onorderevent",
+     "match": "deliver(n)"
+    },
+    {
+     "label": "NotificationService.retryAll()",
+     "match": "deliver(it)"
+    }
+   ],
+   "calls": [
+    {
+     "label": "EmailClient.send()",
+     "match": "email.send("
+    }
+   ]
+  }
+ },
+ "diagnosis": {
+  "commit": "d873eb4c841e7982fb670a90e0a3f05c93cf5f29",
+  "rules": {
+   "layers": [
+    [
+     "entry"
+    ],
+    [
+     "core"
+    ],
+    [
+     "infra"
+    ]
+   ],
+   "forbid": [
+    [
+     "notify",
+     "events"
+    ]
+   ]
+  },
+  "findings": [
+   {
+    "id": "cycle-1",
+    "rule": "cycle",
+    "severity": "error",
+    "view": "comp",
+    "nodes": [
+     "order",
+     "events"
+    ],
+    "message": "order/ → events/ → order/ import cycle",
+    "evidence": [
+     {
+      "file": "src/main/java/com/acme/shop/order/OrderService.java",
+      "lines": "37",
+      "match": "events.orderPlaced(saved);"
+     },
+     {
+      "file": "src/main/java/com/acme/shop/events/OrderEventPublisher.java",
+      "lines": "3",
+      "match": "import com.acme.shop.order.Order;"
+     }
+    ]
+   },
+   {
+    "id": "layer-1",
+    "rule": "layer",
+    "severity": "error",
+    "view": "comp",
+    "nodes": [
+     "notify",
+     "events"
+    ],
+    "message": "notify/ → events/: notify → events is forbidden",
+    "evidence": [
+     {
+      "file": "src/main/kotlin/com/acme/shop/notify/NotificationService.kt",
+      "lines": "4",
+      "match": "import com.acme.shop.events.OrderEventPublisher"
+     }
+    ]
+   },
+   {
+    "id": "hub-1",
+    "rule": "hub",
+    "severity": "warning",
+    "view": "c-notify",
+    "nodes": [
+     "notificationservice-0"
+    ],
+    "message": "NotificationService has fan-out 6 (threshold 5.1: max(5, mean 1.0 + 2σ 2.1))",
+    "evidence": [
+     {
+      "file": "src/main/kotlin/com/acme/shop/notify/NotificationService.kt",
+      "lines": "23",
+      "match": "val event = OrderEvent.parse(key, payload) ?: return"
+     },
+     {
+      "file": "src/main/kotlin/com/acme/shop/notify/NotificationService.kt",
+      "lines": "25",
+      "match": "Notification(customer = customer, orderId = event.orderId, template = event.template())"
+     },
+     {
+      "file": "src/main/kotlin/com/acme/shop/notify/NotificationService.kt",
+      "lines": "25",
+      "match": "notifications.save("
+     },
+     {
+      "file": "src/main/kotlin/com/acme/shop/notify/NotificationService.kt",
+      "lines": "34",
+      "match": "email.send(n.customer.email, n.template, mapOf(\"order\" to n.orderId.toString()))"
+     },
+     {
+      "file": "src/main/kotlin/com/acme/shop/notify/NotificationService.kt",
+      "lines": "32",
+      "match": "DeliveryState.QUEUED, DeliveryState.RETRYING -> {"
+     }
+    ]
+   },
+   {
+    "id": "cycle-2",
+    "rule": "cycle",
+    "severity": "error",
+    "view": "c-order",
+    "nodes": [
+     "order-1",
+     "orderline-2"
+    ],
+    "message": "Order → OrderLine → Order import cycle",
+    "evidence": [
+     {
+      "file": "src/main/java/com/acme/shop/order/Order.java",
+      "lines": "55",
+      "match": "OrderLine line = new OrderLine(this, sku, quantity, unitPrice);"
+     },
+     {
+      "file": "src/main/java/com/acme/shop/order/OrderLine.java",
+      "lines": "25",
+      "match": "private Order order;"
+     }
+    ]
+   },
+   {
+    "id": "hub-2",
+    "rule": "hub",
+    "severity": "warning",
+    "view": "c-order",
+    "nodes": [
+     "orderservice-0"
+    ],
+    "message": "OrderService has fan-out 5 (threshold 5.0: max(5, mean 1.2 + 2σ 1.6))",
+    "evidence": [
+     {
+      "file": "src/main/java/com/acme/shop/order/OrderService.java",
+      "lines": "34",
+      "match": "order.addLine(l.sku(), l.quantity(), l.unitPrice());"
+     },
+     {
+      "file": "src/main/java/com/acme/shop/order/OrderService.java",
+      "lines": "36",
+      "match": "orders.save(order)"
+     },
+     {
+      "file": "src/main/java/com/acme/shop/order/OrderService.java",
+      "lines": "44",
+      "match": "if (order.getStatus() != OrderStatus.NEW) {"
+     },
+     {
+      "file": "src/main/java/com/acme/shop/order/OrderService.java",
+      "lines": "31",
+      "match": "customers.get(customerId)"
+     },
+     {
+      "file": "src/main/java/com/acme/shop/order/OrderService.java",
+      "lines": "48",
+      "match": "events.statusChanged(order, paymentRef);"
+     }
+    ]
+   }
+  ]
+ }
+}

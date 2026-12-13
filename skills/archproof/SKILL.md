@@ -1,82 +1,106 @@
 ---
 name: archproof
-description: Maps a repository into one self-contained, interactive HTML architecture chart that drills from the system down to components, classes and single functions, with animated flows that explain each step, a tour that plays itself as a tutorial, seven diagram types (map, sequence, swimlane, layers, matrix, tree, Diagrams-style icon cards), tracing, themes, search, code links, cloud provider icons (AWS, Google Cloud, Azure, Kubernetes, databases and queues) and PNG/SVG/Excalidraw/Mermaid/Figma/Diagrams-as-code export. Every function page, line range and piece of evidence is checked against the code at a pinned commit. An existing Mermaid, Excalidraw, draw.io or PlantUML diagram can be imported or checked for drift, and a DESIGN.md can restyle the map in a team's brand. Use when asked for an architecture map, interactive or clickable diagram, visual overview or onboarding map of a repository or codebase, to refresh such a map after code changes, to check whether an architecture diagram is still true, or on /archproof.
-compatibility: Needs python3 and git. A Chromium-family browser enables the layout check and untangling; without one the chart still builds. Works in any agent that can read files and run shell commands (Claude, Claude Code, Codex, Cursor, Pi, OpenCode, Hermes and others), with any capable model, including open-weight ones.
+description: Maps a repository into one self-contained, interactive HTML architecture chart that drills from the system to single functions, with animated flows, a self-playing tour, and every arrow proven by a line of code at a pinned commit. Reads Python, JS/TS, Java, Kotlin, Go and Rust; builds ERDs from ORM models and migrations, state lifecycles from status enums, and a timeline from git history. Fourteen diagram types, architecture diagnosis (cycles, hubs, god files, layer breaks), PR change maps, drift between commits, a one-page brief, NebulaTris theme by default plus Archify presets or a team's DESIGN.md, cloud icons, and PNG/SVG/Excalidraw/Mermaid/Figma/Diagrams export. Use when asked for an architecture map, interactive diagram or onboarding map of a repo, an ERD or state diagram from code, what a PR changes in the architecture, whether a diagram is still true, architecture smells, or on /archproof.
+compatibility: Needs python3 and git. A Chromium-family browser enables the layout check; without one the chart still builds. Works in any agent that can read files and run shell commands, with any capable model, including open-weight ones. No network calls, no MCP servers required.
 ---
 
 # Archproof
 
-Builds one self-contained HTML file: an interactive, drill-down map of a repo. Scripts read the code and write the structure; you read the code and write the words; a fixed renderer draws it. Levels go system → components → classes → function detail, with a guided tour (which can autoplay as a tutorial: each map builds itself, then flows play), playable flows that also open as sequence diagrams, tracing, six themes, search, code links and downloads (PNG, SVG, Excalidraw, Mermaid, Figma layers, sequence diagrams, JSON, the page itself).
+Builds one self-contained HTML file: an interactive, drill-down map of a repo. Scripts read the code and write the structure; you read the code and write the words; a fixed renderer draws it. Nothing is drawn until it is checked against the code.
 
-`SKILL_DIR` below means the folder containing this file (it holds `scripts/`, `assets/` and `references/`). Run every script with `python3 SKILL_DIR/scripts/<name>.py`. Nothing is sent anywhere: the scripts make no network calls. If a step fails for a reason you can't fix, run `python3 SKILL_DIR/scripts/doctor.py` and report what it says.
+`SKILL_DIR` is the folder containing this file. Run every script as `python3 SKILL_DIR/scripts/<name>.py`. The scripts make no network calls. If a step fails for a reason you can't fix, run `doctor.py` and report what it says. Set `ARCHPROOF_HOME` to an absolute path to move the saved maps and brands (default `~/.archproof`).
 
-## When to use
+## Route the request first
 
-- "Map this repo", "make an architecture diagram of this service", "how do the parts of X connect", "give me an onboarding map"
-- "Update the architecture map" after code changes (the saved model is updated from the git diff)
-- "Is our architecture diagram still right?" with a Mermaid, Excalidraw or draw.io file → drift check
-- `/archproof`
+| The user asks for… | Do | Read |
+|---|---|---|
+| a map / onboarding tutorial of a repo | Workflow below | `references/mapping-guide.md` once |
+| an update after code changed | Workflow; step 1 finds the saved map | mapping-guide §7 |
+| what a PR / branch changes | `pr.py` | `references/pr.md` |
+| "is our diagram still true?" (Mermaid, draw.io, Excalidraw, PlantUML) | build or update the map, then `drift.py <map> <diagram>` | — |
+| connections added or removed between two commits | `drift.py <map> --base <sha> [--head <sha>]` | — |
+| architecture smells: cycles, hubs, god files, layer breaks | `diagnose.py <map> <repo> --write` | schema.md "Diagnosis" section |
+| an ERD, state diagram or timeline | Workflow; the scaffold writes `erd`, `lifecycle` and `timeline` views (timeline needs 3+ commits touching the folder) | schema.md "ERD view", "Lifecycle view", "Timeline view" |
+| our brand / DESIGN.md | `brand.py` after step 2 | — |
+| an existing diagram imported | `import_diagram.py` after step 2 | — |
+| a one-page brief for Confluence or a PR | `export.py <map> --brief out.html` | — |
+| Mermaid, Excalidraw, Diagrams code | `export.py` | — |
 
-Not for: a static diagram pasted into a doc (write Mermaid directly), a question about one function (read and answer), runtime topology from telemetry, or changing code (this skill never edits the repo).
+Load a reference only when its row applies. Examples teach the shape of the JSON, not facts about this repo: never copy names, files or lines from them.
 
 ## Rules that keep the map true
 
 1. Every claim comes from code you opened. Never infer a part, call or store from a folder name or README alone.
-2. Every edge between two parts of the repo carries `evidence` (file, line, exact text of the import, call, query or publish). An edge you cannot prove is dropped.
-3. Line ranges come from a parser or `grep -n`, never from memory. `scaffold.py` writes them for you.
+2. Every edge between two parts of the repo carries `evidence` (file, line, exact text). An edge you cannot prove is dropped.
+3. Line ranges come from the scaffold, a parser or `grep -n`, never from memory.
 4. Function pages list only real callers and callees.
-5. Replace every `TODO` the scaffold leaves. The validator flags any that remain.
-6. Say what you could not confirm in your final report.
+5. Replace every `TODO` the scaffold leaves.
+6. Say what you could not confirm. Never say the layout or visuals were reviewed unless the check ran (or a person or image-reading reviewer looked); say "skipped" when it was.
 
 ## Workflow
 
-Run the steps in order. Each script prints what to fix; fix it and re-run before moving on.
-
-1. **Locate.** `python3 SKILL_DIR/scripts/repo_info.py <repo>` prints `mapPath` (the model, under `~/.archproof/maps/`), `mapExists`, `mappedCommit` and `htmlPath`. If `mapExists` is true, skip to step 3 and update that model from `git -C <repo> diff --stat <mappedCommit> HEAD` instead of starting over.
-
-   If the user has a design system (a `DESIGN.md`, CSS tokens, a Tailwind theme) or names a saved brand, run `python3 SKILL_DIR/scripts/brand.py <file> --write <mapPath> --name "<Brand>"` after step 2 (or `--use <name>`); it maps their colours and fonts to the map and checks contrast.
-   If they have an existing diagram, run `python3 SKILL_DIR/scripts/import_diagram.py <repo> <diagram>` after step 2: it adds a view in their boxes and words, keeping only the arrows the code proves.
-
-2. **Scaffold.** `python3 SKILL_DIR/scripts/scaffold.py <repo>` writes a valid starting model to `mapPath`: modules, every import between them with evidence, the libraries used, the cloud services and datastores the code talks to (S3, SQS, DynamoDB, Pub/Sub, Blob Storage, Redis, Postgres, Kafka… each with the line that proves it and the provider's icon), what Terraform and docker-compose declare, and class maps with exact line ranges, plus `TODO` placeholders. (Supports Python, JavaScript/TypeScript and Go. For other languages, write the model by hand from `references/schema.md` and `references/example.json`.)
-
-3. **Read and write.** Read `SKILL_DIR/references/mapping-guide.md` once, and `references/schema.md` when you need a field. Then edit the model view by view: open the code each box points at and replace its `TODO` with 1–2 plain sentences of what it does (`summary`) and, on levels 1–2, why it matters (`why`). Rename, merge or regroup boxes so each level reads well; add stores, outside services and actors the code reveals (with evidence where a line shows them); write 1–3 `flows` per level-1/2 map (the headline feature: each step gets a `note`, and an `explain` of what happens and how, in plain words; the step card also shows the edge's proof line), 4–8 `tour` stops, and 5–15 function pages (`type: "detail"`) for the functions a newcomer must read. Mark 1–2 `focus` boxes per map: the parts that matter most. Any box that stands for a cloud service, datastore, queue or other known product gets an `icon` (a Diagrams node name such as `aws.storage.S3`, `gcp.analytics.Pubsub`, `onprem.inmemory.Redis`; see `references/cloud.md`), so the map shows its logo. Edit the JSON with small, targeted edits or a short script, not by retyping the whole file.
-
-4. **Validate.** `python3 SKILL_DIR/scripts/validate.py <mapPath> <repo>` checks every path, line range, evidence string, call and caller against the code at the pinned commit. Repeat until there are no errors; treat `edge-unproven`, `call-not-in-body`, `caller-does-not-call` and `placeholder-text` as bugs to fix.
-
-5. **Coverage.** `python3 SKILL_DIR/scripts/coverage.py <mapPath> <repo>` lists the biggest files and folders no box points at. Add what a newcomer would need; skip tests, generated code and small helpers.
-
-6. **Check the claims.** `python3 SKILL_DIR/scripts/claims.py <mapPath> > claims.txt` lists every claim. Check them against the code by the rules in `references/verify.md`: give that file and `claims.txt` to a separate sub-agent if your environment has one, otherwise do it yourself, opening the code for each claim. Fix anything wrong, re-validate. Skip only for a quick sketch, and say so.
-
-7. **Lay out.** `python3 SKILL_DIR/scripts/optimize_layout.py <mapPath> --write` untangles crowded maps (exit 2 = no browser; carry on).
-
-8. **Build.** `python3 SKILL_DIR/scripts/build.py <mapPath> <htmlPath>` validates again and writes the chart only if the model is clean. When the map has `icon`s, the build embeds each provider's logo from the `diagrams` Python package if it's installed. If it isn't, the build says so and draws plain glyphs: tell the user that `pip install diagrams` adds the real logos (ask before installing anything yourself).
-
-9. **Check the layout.** `python3 SKILL_DIR/scripts/check_layout.py <htmlPath>`. Fix errors by moving `col`/`row` as each `fix:` line says, rebuild, re-check. If a map still has errors after two rounds, split it or drop weak edges. Exit 2 = no browser: say the layout is unchecked.
-
-10. **Report** the HTML path and how to open it (`open`, `xdg-open` or `start`), the levels and flows, coverage, the claim-check result (or that it was skipped), any warnings left and anything unconfirmed. Mention that readers can let the tour autoplay as a tutorial (open the file with `#tutorial`: each map builds itself, then each flow plays with an explanation per step), switch the diagram type (`D`: map, sequence, swimlane, layer stack, dependency matrix, tree, Diagrams icon cards), switch themes (`T`), and download PNG, SVG, Excalidraw, Mermaid, Diagrams code (Python, with provider icons, in the current theme) or copy the map into Figma as editable layers. If the user asked for Mermaid, Excalidraw, Diagrams or sequence-diagram files, write them with `export.py`.
+1. **Locate.** `repo_info.py <repo>` prints `mapPath`, `mapExists`, `mappedCommit` and `htmlPath`. If `mapExists`, update that model from `git -C <repo> diff --stat <mappedCommit> HEAD` instead of starting over.
+2. **Scaffold.** `scaffold.py <repo>` writes a valid starting model to `mapPath`:
+   - modules and every import between them, with evidence;
+   - libraries, and the cloud services and datastores the code talks to;
+   - class maps with exact line ranges;
+   - `erd` views from ORM models and migrations, `lifecycle` views from status enums and their guarded transitions, and a `timeline` view from git (skipped, with a note, when fewer than 3 commits touch the folder);
+   - `TODO` placeholders.
+   It reads Python, JS/TS, Java, Kotlin, Go and Rust (`references/languages.md` lists the limits). For other languages, write the model by hand from `references/schema.md`.
+3. **Read and write.** Edit the model view by view, using small targeted edits or a short script, never by retyping the whole file:
+   - Open the code each box points at, and replace its `TODO` with 1–2 plain sentences (`summary`) and, on levels 1–2, why it matters (`why`).
+   - Rename, merge or regroup boxes so each level reads well.
+   - Add the stores, services and actors the code reveals.
+   - Write 1–3 `flows` per level-1/2 map, each step with a `note` and an `explain`.
+   - Write 4–8 `tour` stops and 5–15 function pages.
+   - Mark 1–2 `focus` boxes per map, and give cloud and product boxes an `icon`.
+   - Check the scaffold's ERD and lifecycle views against the code: drop entities or states a newcomer doesn't need, and keep every relation and transition proven. Link them from boxes with `opens` (the database box → its `erd`, the status class → its `lifecycle`).
+   - A function page's `parent` must be a level-3 view.
+4. **Finalize.** `finalize.py <mapPath> <repo> <htmlPath>` runs every gate in order and stops at the first failure: validate → coverage (advisory) → diagnose (advisory) → build → layout check. It writes `<repo>.archproof.receipt.json` next to the page.
+   - Exit 0 means every gate passed. Exit 2 means the page built but the layout wasn't checked (no browser), so say so. Exit 1 means a gate failed; each diagnostic names its `code`, `where` and a `fix:`.
+   - **Repair rule:** change only what a diagnostic names, then re-run. If the same `code` at the same `where` survives two repairs, stop trying, leave it, and report it as a gap.
+   - Layout errors: move `col`/`row` as the `fix:` says. If a map still fails after two rounds, run `optimize_layout.py <mapPath> --write`, then split the map or drop weak edges.
+5. **Coverage and diagnosis.** Read the advisory results in the receipt. Add what a newcomer needs from the biggest uncovered folders, and skip tests and generated code. Mention real diagnosis findings in your report; run `diagnose.py <mapPath> <repo> --write` if the user wants them shown on the map (key `G`).
+6. **Check the claims.** `claims.py <mapPath> > claims.txt`, then check each claim by the rules in `references/verify.md`, using a separate sub-agent if your environment has one. Fix what's wrong and finalize again with `--claims verdicts.jsonl`, which records the counts in the receipt. Skip only for a quick sketch, and say so.
+7. **Report:**
+   - the HTML path and how to open it;
+   - the levels, flows and extra views;
+   - the receipt's gate results, exactly as written (including `skipped`);
+   - coverage, and the claim-check result;
+   - anything unconfirmed.
+   Then one line on what readers can do: `#tutorial` autoplays the tour, `D` switches the diagram type, `T` the theme, `G` shows the diagnosis, and Download has PNG/SVG/Figma/Mermaid/Excalidraw/Diagrams. Keep the report short, and don't recap the commands you ran.
 
 ### Compact path (small context or smaller models)
 
-If your context is short or the repo is large, keep to this loop and do one view at a time: `repo_info` → `scaffold` → for each view: open its files, replace its TODOs, run `validate` → `build` → `check_layout`. Skip step 6 and say so. Keep each edit small; re-run `validate` after every view; never rewrite the whole model in one go.
+Do one view at a time: `repo_info` → `scaffold` → for each view, open its files, replace its TODOs and run `validate.py <mapPath> <repo>` → `finalize`. Skip step 6 and say so. Keep each edit small. Never rewrite the whole model in one go.
 
 ## Other tasks
 
-- **Drift check:** `python3 SKILL_DIR/scripts/drift.py <mapPath> <diagram>` compares a team's Mermaid (`.mmd`, or Markdown with mermaid blocks), Excalidraw, draw.io (also `.drawio.svg` / `.drawio.png`) or PlantUML diagram with the model: boxes it can't find, arrows the code doesn't prove (or that point the wrong way), and proven connections the diagram leaves out. Build or update the model first.
-- **Import:** `python3 SKILL_DIR/scripts/import_diagram.py <repo> <diagram>` turns the same formats into a map view of their own boxes, proven arrows only, with a report of what was dropped, flipped or added.
-- **Export:** `python3 SKILL_DIR/scripts/export.py <mapPath> --mermaid out.md` (every level) or `--mermaid out.mmd --view <id>`, `--excalidraw out.excalidraw [--view <id>]`, `--sequence flows.md` (every flow as a Mermaid sequence diagram), and `--diagrams arch.py [--view <id>] [--render]` (Diagrams as code, diagrams.mingrammer.com: provider icons, groups as clusters, the proof line after each arrow, in the brand's colours and fonts; `--render` draws the PNGs and needs `pip install diagrams` plus Graphviz). Figma: the chart's download menu copies the map as editable layers.
-- **Brand:** `brand.py` (above) reads a DESIGN.md, CSS, JSON tokens or Tailwind config; `--save <name>` keeps it in `~/.archproof/brands/` for other repos. Or write `"brand"` by hand: `paper`, `ink`, `accent` required; `surface`, `muted`, `line`, `accents` (up to 3), `font`, `display`, `mono`, `fontUrl` optional. The **Editorial** theme (light, one coral accent, no glow) suits docs and print.
+- **PR change map:** `pr.py <repo> --base <sha> [--head <sha>] [--model <mapPath>] [--out <dir>]`. It writes `pr.archproof.html`, a model with `change` marks, and `pr-pack.md`.
+  - To post the pack, put it in the PR description or a comment, replacing only the block between the `archproof-pr` markers (`pr.py --splice <body.md> <pr-pack.md>`): use `gh` on GitHub, or the Bitbucket MCP tools or `twg` on Bitbucket.
+  - Post only when the user asks. Details are in `references/pr.md`.
+- **Drift:** `drift.py <mapPath> <diagram>` checks a team's diagram against the code. `drift.py <mapPath> --base <sha>` lists the proven connections added and removed since a commit. `--check` exits 1 for CI.
+- **Import:** `import_diagram.py <repo> <diagram>` adds a view in the team's own boxes, keeping only the arrows the code proves.
+- **Export:** `export.py <mapPath>` with one of:
+  - `--mermaid out.md` (every level, including `erDiagram`, `stateDiagram-v2` and `timeline`);
+  - `--excalidraw out.excalidraw`;
+  - `--sequence flows.md`;
+  - `--diagrams arch.py [--render]`;
+  - `--brief out.html|out.md`.
+- **Brand:** `brand.py <DESIGN.md|tokens.json|tailwind.config.js|theme.css> --write <mapPath> --name "<Brand>"`, with `--save <name>` to reuse it. Without a brand, the page opens in the NebulaTris theme, and readers can switch to the Archify presets, Daylight, Blueprint, Paper, High contrast or Editorial.
 
 ## Boundaries
 
-- The only file written inside the repo is the HTML at `htmlPath`. Don't edit code, `.gitignore` or git state; don't commit.
-- The model lives in `~/.archproof/maps/`. If a sandbox blocks writing there, ask for that one write to be allowed rather than saving elsewhere.
+- The only file written inside the repo is the HTML at `htmlPath` and its receipt. Don't edit code, `.gitignore` or git state, and don't commit.
+- `pr.py` and two-commit drift use a temporary detached `git worktree` and always remove it.
+- The model lives in `$ARCHPROOF_HOME/maps/`. If a sandbox blocks writing there, ask for that one write to be allowed, or set `ARCHPROOF_HOME` (absolute).
 - Never guess a line range or an edge.
 
 ## Reference
 
 - `references/mapping-guide.md`: survey, proving edges, levels, flows, tour, writing, self-check, updating
-- `references/schema.md`: every model field, evidence, layout rules, streams, brand, tour
-- `references/verify.md`: rules for checking claims; `references/example.json`: a small complete model
-- `references/cloud.md`: what the scaffold detects as a cloud service, the `icon` names, and how logos and the Diagrams export work.
-- `scripts/`: `repo_info`, `scaffold`, `validate`, `coverage`, `claims`, `optimize_layout`, `build`, `check_layout`, `export`, `drift`, `import_diagram`, `brand`, `cloud`, `doctor`
-- `assets/template.html`: the renderer (inline SVG and vanilla JS); `assets/optimize.js`: its layout search
+- `references/schema.md`: every model field, the new view types, diagnosis, PR marks, brand
+- `references/languages.md`: what each language reader detects and its limits
+- `references/pr.md`: PR change maps and posting the pack
+- `references/verify.md`: rules for checking claims; `references/cloud.md`: cloud detection and icons; `references/example.json`: a small complete model
+- `assets/template.html`: the renderer (inline SVG and vanilla JS, JetBrains Mono embedded)

@@ -4,12 +4,15 @@ Usage: python3 scaffold.py <folder> [--out <model.json>] [--force]
 
 Reads the source files (git ls-files, code only), works out modules, the import graph between
 them and the libraries they use, and the classes and functions with exact line ranges
-(Python via ast; JavaScript/TypeScript and Go via their import and declaration syntax). It
-writes a valid model with:
+(Python via ast; JavaScript/TypeScript, Go, Java, Kotlin and Rust via their import and
+declaration syntax, see readers/ and references/languages.md). It writes a valid model with:
 
   - a level 1 system map (a caller, the repo as a hub, its main libraries)
   - a level 2 component map: one box per module, an edge per real import, each with evidence
   - level 3 class maps for the largest modules, members with real names
+  - an `erd` view from JPA/Hibernate, SQLAlchemy, Django, Diesel, Prisma or SQL migrations,
+    `lifecycle` views for *Status/*State/*Phase/*Stage enums with their guarded transitions,
+    and a `timeline` view of the commits that added or most changed the mapped files (entities.py)
   - placeholders ("TODO: ...") for every summary, flow note and tour stop
 
 Then the agent replaces every TODO with what the code does, adds flows and function pages,
@@ -17,12 +20,12 @@ and runs validate.py, which flags any TODO left. Nothing here is guessed: every 
 the import line that makes it true. Defaults to repo_info.py's mapPath; refuses to overwrite an
 existing model without --force.
 """
-import ast
 import json
 import os
 import re
 import subprocess
 import sys
+import time
 from collections import Counter
 from pathlib import Path, PurePosixPath
 
@@ -32,8 +35,24 @@ import cloud  # noqa: E402  (services, infrastructure and their icons)
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from coverage import files as source_files  # noqa: E402
+import entities  # noqa: E402
+import readers  # noqa: E402
+from readers import jvm  # noqa: E402
+from readers.common import mask, word_line  # noqa: E402
+from readers.python import STDLIB, py_module_name  # noqa: E402,F401  (kept importable from here)
 
-STDLIB = set(getattr(sys, "stdlib_module_names", ())) | {"__future__"}
+
+def _isfile(p):
+    """is_file() that treats an unreadable path (permissions, sandbox, broken link) as absent instead of crashing."""
+    try:
+        return p.is_file()
+    except OSError:
+        return False
+
+READERS = readers.READERS
+NEW_LANGS = (".java", ".kt", ".rs", ".go")
+MAX_MODULE_EDGES = 30  # past 40 module-to-module imports, keep the 30 strongest
+MAX_LIB_EDGES_PER_LIB = 3  # on crowded maps, each library keeps its 3 heaviest users
 
 
 def slug(s):
@@ -41,188 +60,38 @@ def slug(s):
     return s if s and s[0].isalnum() else "n" + s
 
 
-# ---------- per-language readers: imports (target, line, text) and definitions ----------
-
-def py_module_name(rel):
-    p = PurePosixPath(rel).with_suffix("")
-    parts = list(p.parts)
-    if parts and parts[0] in ("src", "lib"):
-        parts = parts[1:]
-    if parts and parts[-1] == "__init__":
-        parts = parts[:-1]
-    return ".".join(parts)
-
-
-def read_python(repo, rel, lines):
-    try:
-        tree = ast.parse("\n".join(lines))
-    except SyntaxError:
-        return [], []
-    imps, defs = [], []
-    pkg = py_module_name(rel).rsplit(".", 1)[0] if "." in py_module_name(rel) else ""
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Import):
-            for a in node.names:
-                imps.append((a.name, node.lineno))
-        elif isinstance(node, ast.ImportFrom):
-            base = node.module or ""
-            if node.level:
-                up = pkg.split(".") if pkg else []
-                up = up[: max(0, len(up) - (node.level - 1))]
-                base = ".".join([*up, base] if base else up)
-            imps.append((base, node.lineno))
-            for a in node.names:
-                imps.append((f"{base}.{a.name}" if base else a.name, node.lineno))
-    for node in tree.body:
-        if isinstance(node, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
-            start = node.decorator_list[0].lineno if node.decorator_list else node.lineno
-            members = []
-            if isinstance(node, ast.ClassDef):
-                for m in node.body:
-                    if isinstance(m, (ast.FunctionDef, ast.AsyncFunctionDef)) and not (m.name.startswith("__") and m.name != "__init__"):
-                        members.append((m.name, m.decorator_list[0].lineno if m.decorator_list else m.lineno, m.end_lineno))
-            defs.append(("class" if isinstance(node, ast.ClassDef) else "function", node.name, start, node.end_lineno, members))
-    return [(t, n, lines[n - 1].strip()) for t, n in imps], defs
+def fit(s, n=19, file=False):
+    """s in at most n chars without cutting mid-word: a file label drops its extension first
+    (ShopApplication.java -> ShopApplication), anything else is cut at a word boundary with an ellipsis."""
+    if len(s) <= n:
+        return s
+    tail = "/" if s.endswith("/") else ""
+    core = s[:-1] if tail else s
+    stem, dot, ext = core.rpartition(".")
+    if file and dot and stem and ext.isalnum() and len(ext) <= 5:
+        core = stem
+        if len(core + tail) <= n:
+            return core + tail
+    cut = core[:n - 1 - len(tail)]
+    bounds = [i for i in range(1, len(cut)) if not cut[i].isalnum() or cut[i].isupper() and cut[i - 1].islower()]
+    k = max((i for i in bounds if i >= len(cut) // 2), default=len(cut))
+    return cut[:k].rstrip("._-/") + "…" + tail
 
 
-JS_IMPORT = re.compile(r"""(?:import\s[^'"]*?from\s*|import\s*\(\s*|require\s*\(\s*|export\s[^'"]*?from\s*|import\s+)['"]([^'"]+)['"]""")
-JS_DEF = re.compile(r"^(?:export\s+)?(?:default\s+)?(?:(class)\s+([A-Za-z_$][\w$]*)|(?:async\s+)?(function)\s*\*?\s*([A-Za-z_$][\w$]*)|const\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*=>)")
+def resolver(repo, files, text=None, all_files=None):
+    """resolve(src, target) -> ("file", path) | ("lib", name) | (None, None), for every language."""
+    repo = Path(repo)
+    if text is None:
+        text = {f: Path(repo, f).read_text(encoding="utf-8", errors="replace").splitlines() for f in files}
+    return readers.resolver(files, text, all_files if all_files is not None else list_all(repo), lambda f: Path(repo, f).read_text(encoding="utf-8", errors="replace"))
 
 
-def block_end(lines, start):
-    depth, seen = 0, False
-    for i in range(start - 1, len(lines)):
-        for ch in lines[i]:
-            if ch == "{":
-                depth += 1; seen = True
-            elif ch == "}":
-                depth -= 1
-        if seen and depth <= 0:
-            return i + 1
-    return start
-
-
-JS_ASSIGN = re.compile(r"^([A-Za-z_$][\w$]*)\.(?:prototype\.)?([A-Za-z_$][\w$]*)\s*=\s*(?:async\s+)?function\b")
-
-
-def read_js(repo, rel, lines):
-    imps, defs = [], []
-    # `app.use = function ...` / `res.send = function ...`: methods attached to an object
-    assigned = {}
-    for i, l in enumerate(lines, 1):
-        m = JS_ASSIGN.match(l)
-        if m and m.group(1) not in ("module", "exports"):
-            assigned.setdefault(m.group(1), []).append((m.group(2), i, block_end(lines, i)))
-        elif m:
-            defs.append(("function", m.group(2), i, block_end(lines, i), []))
-    for obj, members in assigned.items():
-        if len(members) >= 3:
-            defs.append(("class", obj, members[0][1], max(e for _, _, e in members), members))
-        else:
-            defs.extend(("function", f"{obj}.{n}", a, e, []) for n, a, e in members)
-    in_block = False
-    for i, l in enumerate(lines, 1):
-        st = l.strip()
-        if in_block:
-            if "*/" in st:
-                in_block = False
-            continue
-        if st.startswith("/*"):
-            in_block = "*/" not in st
-            continue
-        if st.startswith(("//", "*")):
-            continue
-        for m in JS_IMPORT.finditer(l.split("//")[0] if "://" not in l else l):
-            imps.append((m.group(1), i, l.strip()))
-        d = JS_DEF.match(l)
-        if d:
-            kind = "class" if d.group(1) else "function"
-            name = d.group(2) or d.group(4) or d.group(5)
-            end = block_end(lines, i)
-            members = []
-            if kind == "class":
-                for j in range(i, min(end, len(lines))):
-                    mm = re.match(r"^\s+(?:static\s+|async\s+|get\s+|set\s+)*([A-Za-z_$][\w$]*)\s*\([^)]*\)\s*\{", lines[j])
-                    if mm and mm.group(1) not in ("if", "for", "while", "switch", "catch", "function"):
-                        members.append((mm.group(1), j + 1, block_end(lines, j + 1)))
-            defs.append((kind, name, i, end, members))
-    return imps, defs
-
-
-GO_IMPORT_BLOCK = re.compile(r"^import\s*\(")
-
-
-def read_go(repo, rel, lines):
-    imps, defs, inblock = [], [], False
-    for i, l in enumerate(lines, 1):
-        s = l.strip()
-        if GO_IMPORT_BLOCK.match(s):
-            inblock = True; continue
-        if inblock:
-            if s.startswith(")"):
-                inblock = False; continue
-            m = re.search(r'"([^"]+)"', s)
-            if m:
-                imps.append((m.group(1), i, s))
-        else:
-            m = re.match(r'^import\s+(?:\w+\s+)?"([^"]+)"', s)
-            if m:
-                imps.append((m.group(1), i, s))
-        m = re.match(r"^func\s+(?:\([^)]*\)\s*)?([A-Za-z_]\w*)", l)
-        if m:
-            defs.append(("function", m.group(1), i, block_end(lines, i), []))
-        m = re.match(r"^type\s+([A-Za-z_]\w*)\s+struct", l)
-        if m:
-            defs.append(("class", m.group(1), i, block_end(lines, i), []))
-    return imps, defs
-
-
-READERS = {".py": read_python, ".js": read_js, ".jsx": read_js, ".ts": read_js, ".tsx": read_js, ".mjs": read_js, ".cjs": read_js, ".go": read_go}
-
-
-# ---------- resolve imports to repo files or libraries ----------
-
-def resolver(repo, files):
-    py = {}
-    for f in files:
-        if f.endswith(".py"):
-            py[py_module_name(f)] = f
-    gomod = ""
-    gm = Path(repo, "go.mod")
-    if gm.is_file():
-        m = re.search(r"^module\s+(\S+)", gm.read_text(), re.M)
-        gomod = m.group(1) if m else ""
-    fileset = set(files)
-
-    def resolve(src, target):
-        ext = PurePosixPath(src).suffix
-        if ext == ".py":
-            parts = target.split(".")
-            for k in range(len(parts), 0, -1):
-                name = ".".join(parts[:k])
-                if name in py:
-                    return "file", py[name]
-            top = parts[0]
-            return ("lib", top) if top and top not in STDLIB else (None, None)
-        if ext == ".go":
-            if gomod and target.startswith(gomod + "/"):
-                d = target[len(gomod) + 1:]
-                hit = next((f for f in files if str(PurePosixPath(f).parent) == d), None)
-                return ("file", hit) if hit else (None, None)
-            return ("lib", "/".join(target.split("/")[:3])) if "." in target.split("/")[0] else (None, None)
-        if target.startswith("."):
-            base = PurePosixPath(src).parent.joinpath(target)
-            norm = os.path.normpath(str(base))
-            for cand in [norm, *(norm + e for e in (".ts", ".tsx", ".js", ".jsx", ".mjs")), *(norm + "/index" + e for e in (".ts", ".tsx", ".js", ".jsx"))]:
-                if cand in fileset:
-                    return "file", cand
-            return None, None
-        if target.startswith("node:") or target in ("fs", "path", "os", "http", "https", "url", "util", "crypto", "events", "stream", "child_process", "assert", "buffer", "zlib", "net"):
-            return None, None
-        top = "/".join(target.split("/")[:2]) if target.startswith("@") else target.split("/")[0]
-        return "lib", top
-
-    return resolve
+def list_all(repo):
+    """Every tracked file (git ls-files), or every file when the folder is not in git."""
+    r = subprocess.run(["git", "-C", str(repo), "ls-files"], capture_output=True, text=True)
+    if r.returncode == 0:
+        return r.stdout.splitlines()
+    return [p.relative_to(repo).as_posix() for p in Path(repo).rglob("*") if _isfile(p) and ".git" not in p.parts]
 
 
 # ---------- modules: group files into 6-14 boxes ----------
@@ -237,7 +106,7 @@ def modules_of(files):
     for depth in (1, 2, 3):
         groups = {f: key(f, depth) for f in files}
         n = len(set(groups.values()))
-        if 6 <= n <= 14 or depth == 3:
+        if n >= 6 or depth == 3:  # going deeper only splits further, so stop at the first depth with enough boxes
             if n > 14:  # keep the 13 biggest, fold the rest into "other"
                 big = {g for g, _ in Counter(groups.values()).most_common(13)}
                 groups = {f: (g if g in big else "other/") for f, g in groups.items()}
@@ -245,10 +114,238 @@ def modules_of(files):
     return groups
 
 
+def logical_paths(files, text, all_files, resolve):
+    """Paths to group by. Java/Kotlin files sit under src/main/<lang>/<package path>, so they are grouped
+    by package below the common base package (prefixed by the Maven/Gradle module when there are
+    several); Rust files by crate, then their path under src/. Everything else keeps its path."""
+    out = {f: f for f in files}
+    jv = [f for f in files if f.endswith((".java", ".kt"))]
+    if jv:
+        builds = sorted({str(PurePosixPath(b).parent) for b in all_files if PurePosixPath(b).name in ("pom.xml", "build.gradle", "build.gradle.kts")},
+                        key=len, reverse=True)
+        pkg = {}
+        for f in jv:
+            m = next((jvm.PACKAGE.match(l) for l in text[f][:60] if jvm.PACKAGE.match(l)), None)
+            pkg[f] = m.group(1).split(".") if m else None
+        known = [p for p in pkg.values() if p]
+        base = []
+        if known:
+            base = known[0]
+            for p in known[1:]:
+                k = 0
+                while k < min(len(base), len(p)) and base[k] == p[k]:
+                    k += 1
+                base = base[:k]
+        build_of = {f: next((b for b in builds if b != "." and f.startswith(b + "/")), "") for f in jv}
+        multi = len({b for b in build_of.values()}) > 1
+        for f in jv:
+            if pkg[f] is None:
+                continue
+            parts = pkg[f][len(base):] + [PurePosixPath(f).name]
+            if multi:
+                parts = [PurePosixPath(build_of[f]).name or "root"] + parts
+            out[f] = "/".join(parts)
+    rs = [f for f in files if f.endswith(".rs")]
+    if rs and resolve.rust is not None:
+        cs = resolve.rust.crates
+        multi = len(cs) > 1
+        for f in rs:
+            for d, name in cs:
+                if d == "" or f.startswith(d + "/"):
+                    rel = f[len(d) + 1:] if d else f
+                    if rel.startswith("src/"):
+                        rel = rel[4:]
+                        out[f] = (PurePosixPath(d).name + "/" + rel) if multi and d else rel
+                    break
+    if len(set(out.values())) < len(out):  # two files with one logical path: keep the real paths
+        return {f: f for f in files}
+    return out
+
+
+def module_folder(members, sizes):
+    """The repo folder (ending in /) or file a module box points at."""
+    if len(members) == 1:
+        return members[0]
+    dirs = [str(PurePosixPath(f).parent) for f in members]
+    common = os.path.commonpath(dirs) if dirs else ""
+    if common in ("", ".") or common.split("/")[-1] in ("src", "main", "java", "kotlin"):
+        weight = Counter()
+        for f in members:
+            weight[str(PurePosixPath(f).parent)] += sizes.get(f, 0)
+        common = weight.most_common(1)[0][0]
+    return common + "/"
+
+
+# ---------- services the JVM and Rust code talks to (cloud.py covers Python, JS and Go) ----------
+
+def _aws(name):
+    name = name.lower()
+    for k in (name, name.replace("v2", "")):
+        if k in cloud.AWS:
+            return cloud.AWS[k]
+    flat = {k.replace("-", ""): v for k, v in cloud.AWS.items()}
+    return flat.get(name.replace("-", ""))
+
+
+SERVICE_PREFIXES = [
+    ("org.springframework.kafka", "onprem.queue.Kafka", "Kafka"), ("org.apache.kafka", "onprem.queue.Kafka", "Kafka"),
+    ("org.springframework.data.redis", "onprem.inmemory.Redis", "Redis"), ("redis.clients.jedis", "onprem.inmemory.Redis", "Redis"),
+    ("io.lettuce", "onprem.inmemory.Redis", "Redis"), ("org.redisson", "onprem.inmemory.Redis", "Redis"),
+    ("org.postgresql", "onprem.database.Postgresql", "PostgreSQL"), ("com.mysql", "onprem.database.Mysql", "MySQL"),
+    ("org.springframework.data.mongodb", "onprem.database.Mongodb", "MongoDB"), ("com.mongodb", "onprem.database.Mongodb", "MongoDB"),
+    ("org.springframework.amqp", "onprem.queue.Rabbitmq", "RabbitMQ"), ("com.rabbitmq", "onprem.queue.Rabbitmq", "RabbitMQ"),
+    ("org.elasticsearch", "elastic.elasticsearch.Elasticsearch", "Elasticsearch"),
+    ("co.elastic.clients", "elastic.elasticsearch.Elasticsearch", "Elasticsearch"),
+    ("com.google.cloud.storage", "gcp.storage.GCS", "Cloud Storage"), ("com.google.cloud.pubsub", "gcp.analytics.Pubsub", "Pub/Sub"),
+    ("com.google.cloud.spring.pubsub", "gcp.analytics.Pubsub", "Pub/Sub"), ("com.google.cloud.bigquery", "gcp.analytics.Bigquery", "BigQuery"),
+    ("com.google.cloud.firestore", "gcp.database.Firestore", "Firestore"),
+    ("com.azure.storage.blob", "azure.storage.BlobStorage", "Blob Storage"),
+    ("com.azure.messaging.servicebus", "azure.integration.ServiceBus", "Service Bus"), ("com.azure.cosmos", "azure.database.CosmosDb", "Cosmos DB"),
+    # Rust crates (paths as written in `use`)
+    ("rdkafka", "onprem.queue.Kafka", "Kafka"), ("redis", "onprem.inmemory.Redis", "Redis"), ("deadpool_redis", "onprem.inmemory.Redis", "Redis"),
+    ("fred", "onprem.inmemory.Redis", "Redis"), ("tokio_postgres", "onprem.database.Postgresql", "PostgreSQL"),
+    ("deadpool_postgres", "onprem.database.Postgresql", "PostgreSQL"), ("sqlx::postgres", "onprem.database.Postgresql", "PostgreSQL"),
+    ("sqlx::PgPool", "onprem.database.Postgresql", "PostgreSQL"), ("sqlx::mysql", "onprem.database.Mysql", "MySQL"),
+    ("sqlx::MySqlPool", "onprem.database.Mysql", "MySQL"), ("mysql_async", "onprem.database.Mysql", "MySQL"),
+    ("mongodb", "onprem.database.Mongodb", "MongoDB"), ("lapin", "onprem.queue.Rabbitmq", "RabbitMQ"),
+    ("elasticsearch", "elastic.elasticsearch.Elasticsearch", "Elasticsearch"),
+]
+
+
+def detect_jvm_rust(files, imports, resolve):
+    """Same shape as cloud.detect_code, from Java/Kotlin/Rust imports."""
+    found = {}
+
+    def add(icon, label, f, line, src, lib):
+        k = cloud.key_of(icon, "")
+        s = found.setdefault(k, {"icon": icon, "label": label, "uses": {}, "packages": set()})
+        s["uses"].setdefault(f, {"file": f, "lines": str(line), "match": src[:120]})
+        if lib:
+            s["packages"].add(lib)
+
+    for f in files:
+        ext = PurePosixPath(f).suffix
+        if ext not in (".java", ".kt", ".rs"):
+            continue
+        sep = "::" if ext == ".rs" else "."
+        for target, line, src in imports[f]:
+            kind, lib = resolve(f, target)
+            if kind == "file":
+                continue
+            parts = target.split(sep)
+            hit = None
+            if ext == ".rs" and parts[0].startswith("aws_sdk_"):
+                hit = _aws(parts[0][8:])
+            elif target.startswith("software.amazon.awssdk.services.") and len(parts) > 4:
+                hit = _aws(parts[4])
+            elif target.startswith("com.amazonaws.services.") and len(parts) > 3:
+                hit = _aws({"dynamodbv2": "dynamodb", "simpleemail": "ses"}.get(parts[3], parts[3]))
+            elif target.startswith("io.awspring.cloud.") and len(parts) > 3:
+                hit = _aws(parts[3])
+            if hit is None:
+                for pre, icon, label in SERVICE_PREFIXES:
+                    if target == pre or target.startswith(pre + sep):
+                        hit = (icon, label)
+                        break
+            if hit:
+                add(hit[0], hit[1], f, line, src, lib if kind == "lib" else None)
+    return found
+
+
+def lib_label(l):
+    """Short display name for a JVM library group: org.springframework.kafka -> spring.kafka."""
+    parts = l.split(".")
+    if len(parts) > 1 and "/" not in l and parts[0] in jvm.TLDS:
+        parts = parts[1:]
+        parts = ["spring" if p == "springframework" else p for p in parts]
+        return ".".join(parts)
+    return l
+
+
+# ---------- level 3 edges between classes (Java, Kotlin, Rust, Go) ----------
+
+def class_edges(nodes, text, limit=12):
+    """A class/function node uses another when its lines name it (outside comments and strings)."""
+    out = []
+    masked_cache = {}
+    for a in nodes:
+        fa = a["file"]
+        ext = PurePosixPath(fa).suffix
+        if ext not in NEW_LANGS:
+            continue
+        if fa not in masked_cache:
+            lang = {".java": "java", ".kt": "kotlin", ".rs": "rust", ".go": "go"}[ext]
+            masked_cache[fa] = mask(text[fa], lang)
+        lo, hi = (int(x) for x in a["lines"].split("-"))
+        for b in nodes:
+            if b is a or b["file"] == fa and b["lines"] == a["lines"]:
+                continue
+            name = b["label"].split(".")[-1]
+            if not re.match(r"^[A-Za-z_]\w*$", name) or b["shape"] != "class":  # impl blocks are reached through their type
+                continue
+            ln = word_line(masked_cache[fa], lo, hi, name)
+            if ln and ln != lo:
+                out.append({"from": a["id"], "to": b["id"], "label": "uses", "kind": "use",
+                            "evidence": {"file": fa, "lines": str(ln), "match": text[fa][ln - 1].strip()[:120]}})
+                if len(out) >= limit:
+                    return out
+    return out
+
+
+# ---------- timeline from git ----------
+
+def timeline(repo, files, mod, ids, lo=6, hi=12, why=None):
+    """Commits that first added or most changed the mapped files, oldest first. None when git fails or
+    fewer than 3 commits touch the files; pass a dict as `why` to learn which ({"commits": n})."""
+    fileset = set(files)
+    r = subprocess.run(["git", "-C", str(repo), "log", "--no-merges", "--relative", "--format=@@%H%x09%ad%x09%s",
+                        "--date=short", "--numstat", "--", "."], capture_output=True, text=True)
+    if r.returncode != 0:
+        return None
+    commits, cur = [], None
+    for line in r.stdout.splitlines():
+        if line.startswith("@@"):
+            sha, date, subject = (line[2:].split("\t", 2) + ["", ""])[:3]
+            cur = {"sha": sha, "date": date, "subject": subject.strip(), "files": {}}
+            commits.append(cur)
+        elif cur is not None and line.strip():
+            p = line.split("\t")
+            if len(p) == 3 and p[2] in fileset:
+                n = (int(p[0]) if p[0].isdigit() else 0) + (int(p[1]) if p[1].isdigit() else 0)
+                cur["files"][p[2]] = n
+    commits = [c for c in reversed(commits) if c["files"]]  # oldest first
+    if len(commits) < 3:
+        if why is not None:
+            why["commits"] = len(commits)
+        return None
+    first = {}
+    for c in commits:
+        for f in c["files"]:
+            first.setdefault(f, c["sha"])
+    adds = Counter(first.values())
+    ranked = sorted(commits, key=lambda c: (-adds[c["sha"]], -sum(c["files"].values()), c["date"]))
+    chosen = {c["sha"] for c in ranked[:hi]}
+    if len(chosen) < lo:
+        chosen = {c["sha"] for c in commits[:lo]}
+    events = []
+    for c in commits:
+        if c["sha"] not in chosen:
+            continue
+        top = max(c["files"].items(), key=lambda kv: (kv[1], kv[0]))[0]
+        ev = {"commit": c["sha"], "date": c["date"], "label": c["subject"][:80] or c["sha"][:10]}
+        if top in mod and mod[top] in ids:
+            ev["node"] = "comp:" + ids[mod[top]]
+        events.append(ev)
+    events.sort(key=lambda e: e["date"])
+    return {"type": "timeline", "level": 2, "title": "How it grew", "subtitle": f"{len(events)} commits that added or most changed the mapped files",
+            "parent": "system", "events": events}
+
+
 def main():
     args = sys.argv[1:]
     if not args:
         sys.exit(__doc__.strip())
+    t0 = time.time()
     repo = Path(args[0]).resolve()
     info = json.loads(subprocess.check_output([sys.executable, str(HERE / "repo_info.py"), str(repo)]))
     out = Path(args[args.index("--out") + 1]) if "--out" in args else Path(info["mapPath"])
@@ -258,31 +355,58 @@ def main():
     sizes = source_files(repo)
     files = sorted(f for f in sizes if PurePosixPath(f).suffix in READERS)
     if not files:
-        sys.exit("scaffold: no Python, JavaScript/TypeScript or Go source found; write the model by hand from references/schema.md")
-    resolve = resolver(repo, files)
-    text = {f: Path(repo, f).read_text(encoding="utf-8", errors="replace").splitlines() for f in files}
-    imports, defs = {}, {}
-    for f in files:
-        imports[f], defs[f] = READERS[PurePosixPath(f).suffix](repo, f, text[f])
+        sys.exit("scaffold: no Python, JavaScript/TypeScript, Go, Java, Kotlin or Rust source found; "
+                 "write the model by hand from references/schema.md (references/languages.md says how)")
+    all_files = list_all(repo)
 
-    mod = modules_of(files)
+    def read_text(f):
+        return Path(repo, f).read_text(encoding="utf-8", errors="replace")
+
+    text = {f: read_text(f).splitlines() for f in files}
+    resolve = readers.resolver(files, text, all_files, read_text)
+    imports, defs, entry_points = {}, {}, {}
+    for f in files:
+        ext = PurePosixPath(f).suffix
+        imports[f], defs[f] = READERS[ext](repo, f, text[f])
+        if ext in readers.ENTRIES:
+            entry_points[f] = readers.ENTRIES[ext](f, text[f])
+
+    logical = logical_paths(files, text, all_files, resolve)
+    by_logical = modules_of([logical[f] for f in files])
+    mod = {f: by_logical[logical[f]] for f in files}
     mods = sorted(set(mod.values()))
+    members_of = {}
+    for f in files:
+        members_of.setdefault(mod[f], []).append(f)
     msize = Counter()
     for f in files:
         msize[mod[f]] += sizes.get(f, 0)
     # module -> module edges with the first import line as evidence; libraries by usage
-    medges, libuse, libev = {}, Counter(), {}
+    medges, mcount, libuse, libev = {}, Counter(), Counter(), {}
     for f in files:
         for target, line, src in imports[f]:
             kind, hit = resolve(f, target)
             if kind == "file" and hit in mod and mod[hit] != mod[f]:
                 medges.setdefault((mod[f], mod[hit]), {"file": f, "lines": str(line), "match": src[:120]})
+                mcount[(mod[f], mod[hit])] += 1
             elif kind == "lib":
                 libuse[(mod[f], hit)] += 1
                 libev.setdefault((mod[f], hit), {"file": f, "lines": str(line), "match": src[:120]})
+    # Java/Kotlin classes in one package use each other without imports: when a package spans two boxes
+    if resolve.jvm is not None:
+        for (a, b), (line, src) in sorted(jvm.same_package_refs(files, text, resolve.jvm.pkgs).items()):
+            if a in mod and b in mod and mod[a] != mod[b]:
+                medges.setdefault((mod[a], mod[b]), {"file": a, "lines": str(line), "match": src[:120]})
     # cloud services the code talks to (boto3.client("s3"), import redis, ...) and what Terraform /
     # docker-compose declare; a service replaces the generic library box it came from
     services = cloud.detect_code(files, text)
+    for k, sv in detect_jvm_rust(files, imports, resolve).items():
+        if k in services:
+            for f, ev in sv["uses"].items():
+                services[k]["uses"].setdefault(f, ev)
+            services[k]["packages"] |= sv["packages"]
+        else:
+            services[k] = sv
     infra = cloud.detect_infra(repo, lambda rel: False)
     covered = set().union(*(s["packages"] for s in services.values())) if services else set()
     libs = [l for l, _ in Counter(l for (_, l) in libuse.elements() if l not in covered).most_common(5)]
@@ -303,24 +427,32 @@ def main():
             deployed[code_file] = r
             infra.remove(r)
 
-    # layout: modules nobody imports are entry points (left); the rest by dependency depth
+    # layout: modules nobody imports, or that hold routes, listeners, jobs or main(), are entry points (left);
+    # the rest by dependency depth
     imported = {b for (_, b) in medges}
-    entry = [m for m in mods if m not in imported] or mods[:1]
+    has_entry = {mod[f] for f, eps in entry_points.items() if eps}
+    if len(has_entry) * 2 > len(mods):  # every package has a controller: entry points don't single anything out
+        has_entry = set()
+    entry = [m for m in mods if m not in imported or m in has_entry] or mods[:1]
     depth = {m: 0 for m in entry}
     for _ in range(len(mods)):
         for (a, b) in medges:
-            if a in depth and depth.get(b, -1) < depth[a] + 1 and depth[a] < 4:
+            if a in depth and depth.get(b, -1) < depth[a] + 1 and depth[a] < 4 and b not in entry:
                 depth[b] = depth[a] + 1
     for m in mods:
         depth.setdefault(m, 1)
-    # three column bands: entry points (cols 0-1), the rest (cols 2-4), libraries (col 6)
+    # three column bands: entry points (cols 0-1), the rest (cols 2-4), libraries (col 6). A band that
+    # needs more than its columns (11 entry modules = 3 columns) pushes the next band right, so no two
+    # boxes share a cell and no group's rectangle swallows another's box.
     ent = [m for m in mods if depth[m] == 0]
     core = sorted((m for m in mods if depth[m] > 0), key=lambda m: (depth[m], m))
     pos = {}
     for i, m in enumerate(ent):
         pos[m] = (i // 5, i % 5)
+    core_col = max(2, -(-len(ent) // 5))
     for i, m in enumerate(core):
-        pos[m] = (2 + i // 5, i % 5)
+        pos[m] = (core_col + i // 5, i % 5)
+    lib_col = max(6, core_col + -(-len(core) // 5) + 1)
     ids = {m: slug(m.rstrip("/").split("/")[-1].rsplit(".", 1)[0] or m) for m in mods}
     seen = Counter()
     for m in mods:  # unique ids
@@ -328,19 +460,41 @@ def main():
         if seen[ids[m]] > 1:
             ids[m] = f"{ids[m]}-{seen[ids[m]]}"
 
+    last = Counter(m.rstrip("/").split("/")[-1] for m in mods)
+
     def label(m):
         s = m.rstrip("/")
-        s = s.split("/")[-1] + ("/" if m.endswith("/") else "")
-        return s[:19]
+        parts = s.split("/")
+        if last[parts[-1]] > 1 and len(parts) > 1 and any(logical[f] != f for f in members_of[m]):
+            s = "/".join(parts[-2:])  # two crates' main.rs, two Maven modules' service/: keep the parent to tell them apart
+        else:
+            s = parts[-1]
+        s += "/" if m.endswith("/") else ""
+        return fit(s, file=True)
+
+    def node_file(m):
+        if m == "other/":
+            return None
+        mem = members_of[m]
+        # grouped by real path: the module key is the folder or file, unless modules_of dropped a
+        # leading src/ lib/ app/ ... from it (src/app/x.ts -> "app/"), in which case it is not a real path
+        if all(logical[f] == f and (f == m or f.startswith(m)) for f in mem):
+            return m
+        return module_folder(mem, sizes)
 
     comp_nodes, comp_edges = [], []
     for m in mods:
         g = "entry" if m in ent else "core"
+        summary = f"TODO: what {m} does, in 1-2 sentences."
+        eps = [e for f in members_of[m] for e in entry_points.get(f, [])]
+        if eps:
+            names = list(dict.fromkeys(lbl for _, lbl, _ in eps))
+            summary += f" Entry points: {', '.join(names[:4])}" + (f" and {len(names) - 4} more." if len(names) > 4 else ".")
         node = {"id": ids[m], "label": label(m), "sub": f"{msize[m]} lines", "shape": "box", "group": g,
-                "col": pos[m][0], "row": pos[m][1], "summary": f"TODO: what {m} does, in 1-2 sentences."}
-        node["file"] = m if m.endswith("/") or m == "other/" else m
-        if m == "other/":
-            node.pop("file")
+                "col": pos[m][0], "row": pos[m][1], "summary": summary}
+        nf = node_file(m)
+        if nf:
+            node["file"] = nf
         runs = next((deployed[f] for f in files if mod[f] == m and f in deployed), None)
         if runs:
             node["icon"], node["sub"] = runs["icon"], f"runs as {runs['label']}"
@@ -357,19 +511,28 @@ def main():
         libs = []  # column 6 holds services instead of libraries
     for i, (k, sv) in enumerate(list(services.items())[:room]):
         svc_ids[k] = "svc-" + k
-        node = {"id": "svc-" + k, "label": sv["label"][:19], "sub": cloud.provider(sv["icon"]) or "service", "shape": "store" if any(
-            w in sv["icon"] for w in (".database.", ".storage.", ".inmemory.")) else "external", "group": "cloud", "col": 5 + i // 5, "row": i % 5,
+        node = {"id": "svc-" + k, "label": fit(sv["label"]), "sub": cloud.provider(sv["icon"]) or "service", "shape": "store" if any(
+            w in sv["icon"] for w in (".database.", ".storage.", ".inmemory.")) else "external", "group": "cloud", "col": lib_col - 1 + i // 5, "row": i % 5,
             "icon": sv["icon"], "summary": f"TODO: what {sv['label']} holds or does for this repo."}
         if sv.get("decl"):
             node["file"], node["lines"] = sv["decl"]["file"], sv["decl"]["lines"]
         comp_nodes.append(node)
     for i, l in enumerate(libs):
-        comp_nodes.append({"id": "lib-" + slug(l), "label": l[:19], "sub": "library", "shape": "external", "group": "libs",
-                           "col": 6, "row": i, "summary": f"TODO: what {l} is used for here."})
+        comp_nodes.append({"id": "lib-" + slug(l), "label": fit(lib_label(l)), "sub": "library", "shape": "external", "group": "libs",
+                           "col": lib_col, "row": i, "summary": f"TODO: what {l} is used for here."})
+    # big repos: every module imports every other one somewhere; keep the strongest links so the map stays readable
+    keep_m = set(medges)
+    if len(medges) > MAX_MODULE_EDGES + 10:
+        keep_m = {k for k, _ in sorted(mcount.items(), key=lambda kv: (-kv[1], kv[0]))[:MAX_MODULE_EDGES]}
+        print(f"scaffold: kept the {MAX_MODULE_EDGES} strongest of {len(medges)} module-to-module imports (by import count); add others by hand if they matter")
+    keep_l = {k for k in libev if k[1] in libs}
+    if len(keep_l) > MAX_LIB_EDGES_PER_LIB * max(1, len(libs)) and len(keep_m) + len(keep_l) > 60:
+        keep_l = {k for l in libs for k in sorted((k for k in libev if k[1] == l), key=lambda k: (-libuse[k], k))[:MAX_LIB_EDGES_PER_LIB]}
     for (a, b), ev in sorted(medges.items()):
-        comp_edges.append({"from": ids[a], "to": ids[b], "label": "imports", "kind": "use", "evidence": ev})
+        if (a, b) in keep_m:
+            comp_edges.append({"from": ids[a], "to": ids[b], "label": "imports", "kind": "use", "evidence": ev})
     for (m, l), ev in sorted(libev.items()):
-        if l in libs:
+        if (m, l) in keep_l:
             comp_edges.append({"from": ids[m], "to": "lib-" + slug(l), "label": "uses", "kind": "lib", "evidence": ev})
     for k, sv in services.items():
         if k not in svc_ids:
@@ -379,7 +542,7 @@ def main():
             per_mod.setdefault(mod[f], ev)
         for m, ev in sorted(per_mod.items()):
             comp_edges.append({"from": ids[m], "to": svc_ids[k], "label": "TODO: what it does with " + sv["label"][:20], "kind": "lib", "evidence": ev})
-    groups = [{"id": "entry", "label": "Entry points", "sub": "nothing in the repo imports these", "color": "flow"}]
+    groups = [{"id": "entry", "label": "Entry points", "sub": "routes, listeners, main, or nothing imports them" if has_entry else "nothing in the repo imports these", "color": "flow"}]
     if core:
         groups.append({"id": "core", "label": "Modules", "sub": "imported by the entry points", "color": "t1"})
     if svc_ids:
@@ -408,25 +571,44 @@ def main():
                 n["sub"] = f"{PurePosixPath(f).name}:{a}"
             nodes.append(n)
         views[vid] = {"type": "map", "level": 3, "title": label(m), "subtitle": "TODO: one line", "parent": "comp",
-                      "groups": [{"id": "g", "label": label(m), "sub": "largest definitions", "color": "t3"}], "nodes": nodes, "edges": []}
+                      "groups": [{"id": "g", "label": label(m), "sub": "largest definitions", "color": "t3"}], "nodes": nodes,
+                      "edges": class_edges(nodes, text)}
         opens[ids[m]] = vid
+
+    # data model, state machines and history
+    module_ids = {m: ids[m] for m in mods}
+    erds = entities.erd_views(files, text, all_files, read_text, module_of=lambda f: mod.get(f, ""), module_label=lambda m: label(m).rstrip("/") if m else "")
+    for vid, v, m in erds:
+        views[vid] = v
+        if m and m in module_ids and module_ids[m] not in opens:
+            opens[module_ids[m]] = vid
+    lifes = entities.lifecycle_views(files, text)
+    for vid, v in lifes:
+        views[vid] = v
+    tl_why = {}
+    tl = timeline(repo, files, mod, ids, why=tl_why)
+    if tl:
+        views["timeline"] = tl
     for n in comp_nodes:
         if n["id"] in opens:
             n["opens"] = opens[n["id"]]
 
     outside_nodes, outside_edges = [], []
     for k, sv in list(services.items())[:5]:
-        n = {"id": "x-" + k, "label": sv["label"][:19], "sub": cloud.provider(sv["icon"]) or "service", "shape": "external", "group": "outside",
+        n = {"id": "x-" + k, "label": fit(sv["label"]), "sub": cloud.provider(sv["icon"]) or "service", "shape": "external", "group": "outside",
              "col": 4, "row": len(outside_nodes), "icon": sv["icon"], "summary": f"TODO: what {sv['label']} does for this repo."}
         if sv.get("decl"):
             n["file"], n["lines"] = sv["decl"]["file"], sv["decl"]["lines"]
         outside_nodes.append(n)
         outside_edges.append({"from": "repo", "to": "x-" + k, "label": "TODO", "kind": "lib", "evidence": next(iter(sorted(sv["uses"].items())))[1]})
     for l in libs[:max(0, 5 - len(outside_nodes))]:
-        outside_nodes.append({"id": "x-" + slug(l), "label": l[:19], "shape": "external", "group": "outside", "col": 4, "row": len(outside_nodes),
+        outside_nodes.append({"id": "x-" + slug(l), "label": fit(lib_label(l)), "shape": "external", "group": "outside", "col": 4, "row": len(outside_nodes),
                               "summary": f"TODO: what {l} is used for."})
         outside_edges.append({"from": "repo", "to": "x-" + slug(l), "label": "uses", "kind": "lib",
                               "evidence": next(ev for (mm, ll), ev in libev.items() if ll == l)})
+    # the same service declared in two files (compose.yml and compose.override.yml): keep the first
+    _seen_infra = set()
+    infra = [r for r in infra if not (slug(r["key"] + "-" + r["name"]) in _seen_infra or _seen_infra.add(slug(r["key"] + "-" + r["name"])))]
     system = {"type": "map", "level": 1, "title": info["name"], "subtitle": "TODO: what this repo is, in one line", "parent": None,
               "groups": [{"id": "people", "label": "Users", "sub": "TODO", "color": "acc"},
                          {"id": "repo", "label": "The repo", "sub": f"{len(files)} source files", "color": "flow"}] +
@@ -452,11 +634,24 @@ def main():
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(model, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     todo = json.dumps(model).count("TODO")
+    langs = Counter(readers.LANG[PurePosixPath(f).suffix] for f in files)
+    n_class_maps = sum(1 for v in views.values() if v["type"] == "map")
     print(f"scaffold: wrote {out}")
-    print(f"  {len(files)} source files → {len(mods)} modules, {len(comp_edges)} evidence-backed edges, {len(libs)} libraries, {len(services)} cloud services, {len(infra)} other declared resources, {len(views)} class maps")
+    print(f"  {len(files)} source files ({', '.join(f'{n} {k}' for k, n in langs.most_common())}) → {len(mods)} modules, {len(comp_edges)} evidence-backed edges, {len(libs)} libraries, {len(services)} cloud services, {len(infra)} other declared resources, {n_class_maps} class maps")
+    extra = []
+    if erds:
+        extra.append(f"{len(erds)} ERD view{'s' if len(erds) > 1 else ''} ({sum(len(v['entities']) for _, v, _ in erds)} entities, {sum(len(v['relations']) for _, v, _ in erds)} relations)")
+    if lifes:
+        extra.append(f"{len(lifes)} lifecycle view{'s' if len(lifes) > 1 else ''} ({', '.join(v['title'] + ': ' + str(len(v['transitions'])) + ' transitions' for _, v in lifes)})")
+    if tl:
+        extra.append(f"a timeline of {len(tl['events'])} commits")
+    if extra:
+        print("  " + "; ".join(extra))
+    if "commits" in tl_why:
+        print(f"  timeline skipped: {tl_why['commits']} commit{' touches' if tl_why['commits'] == 1 else 's touch'} this folder (needs 3)")
     if (services or infra or deployed) and not cloud.diagrams_installed():
-        print("  cloud services found: `pip install diagrams` lets build.py show their real logos (optional)")
-    print(f"  {todo} TODO placeholders to replace with what the code does; then run validate.py")
+        print("  cloud services found; optional: `pip install diagrams` lets build.py draw their real logos")
+    print(f"  {todo} TODO placeholders to replace with what the code does; then run validate.py  ({time.time() - t0:.1f}s)")
 
 
 if __name__ == "__main__":

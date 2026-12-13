@@ -1,0 +1,93 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  skill-metadata:
+    name: SKILL.md frontmatter (Agent Skills spec)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: name and description present, description <= 1024 chars
+        shell: python
+        run: |
+          import re, sys
+          text = open("skills/archproof/SKILL.md", encoding="utf-8").read()
+          m = re.match(r"^---\n(.*?)\n---\n", text, re.S)
+          if not m:
+              sys.exit("::error file=skills/archproof/SKILL.md::no YAML frontmatter block")
+          fields, key = {}, None
+          for line in m.group(1).splitlines():
+              kv = re.match(r"^([A-Za-z_][\w-]*):\s*(.*)$", line)
+              if kv:
+                  key = kv.group(1)
+                  fields[key] = kv.group(2).strip()
+              elif key and line.startswith((" ", "\t")):
+                  fields[key] = (fields[key] + " " + line.strip()).strip()
+          problems = []
+          name, desc = fields.get("name", ""), fields.get("description", "")
+          if not name:
+              problems.append("frontmatter has no name")
+          elif not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", name) or len(name) > 64:
+              problems.append(f"name {name!r} must be lowercase words joined by '-', at most 64 chars")
+          if not desc:
+              problems.append("frontmatter has no description")
+          print(f"name: {name!r}")
+          print(f"description: {len(desc)} chars (limit 1024)")
+          if len(desc) > 1024:
+              problems.append(f"description is {len(desc)} chars; the Agent Skills limit is 1024")
+          for p in problems:
+              print(f"::error file=skills/archproof/SKILL.md::{p}")
+          sys.exit(1 if problems else 0)
+
+  tests:
+    name: pytest (${{ matrix.os }}, Python ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        python: ["3.9", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # the regression test compares the scaffold with the one on main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install pytest
+      # Ubuntu 24.04 blocks the unprivileged user namespaces Chrome's sandbox needs; the preinstalled Chrome
+      # is launched by finalize.py's layout gate, and check_layout.py does not pass --no-sandbox.
+      - if: runner.os == 'Linux'
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+      - name: pytest -m "not browser"
+        env:
+          ARCHPROOF_HOME: ${{ runner.temp }}/ap-home
+        run: python -m pytest -m "not browser" -q
+
+  browser:
+    name: pytest -m browser (headless Chrome)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: browser-actions/setup-chrome@v1
+        id: chrome
+      - run: python -m pip install pytest
+      - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+      - name: pytest -m browser
+        env:
+          ARCHPROOF_HOME: ${{ runner.temp }}/ap-home
+          ARCHPROOF_BROWSER: ${{ steps.chrome.outputs.chrome-path }}
+          ARCHPROOF_REQUIRE_BROWSER: "1"  # fail, don't skip, if the browser is missing here
+        run: python -m pytest -m browser -q

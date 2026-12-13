@@ -12,6 +12,16 @@ Reports:
   arrows the code proves, arrows it does not (wrong, outdated, or drawn from memory),
   and proven connections between drawn boxes that the diagram leaves out.
 Exit code 0 when the diagram fully agrees, 1 when it has drift, 2 when it cannot be read.
+
+Two commits instead of a diagram:
+  python3 drift.py <model.json> --base <sha> [--head <sha>] [--repo <dir>] [--check] [--json]
+re-scaffolds both commits (each in a temporary detached worktree, always removed) and lists the
+proven module-to-module connections that were added or removed, each with its import line. --head
+defaults to HEAD, --repo to the model's repo.path. Added connections are checked against the
+model's diagnosis.rules (layers and forbid, as in diagnose.py, matched by the model's own groups
+and labels for the same file), and import cycles among the modules that the base did not have are
+listed as new cycles. Exit 0; with --check, 1 when an added connection crosses the rules or a new
+cycle appears; 2 when a commit or the scaffold fails.
 """
 import base64
 import difflib
@@ -245,7 +255,122 @@ def match_box(label, nodes):
     return sorted(part, key=lambda key: nodes[key]["level"])
 
 
+# ---------- drift between two commits ----------
+
+def connections(m):
+    """Proven module-to-module connections in a scaffold: {(from file/label, to file/label): (from node, to node, edge)}."""
+    out = {}
+    for vid, v in m.get("views", {}).items():
+        if v.get("type") != "map" or v.get("level") != 2:
+            continue
+        nodes = {n["id"]: n for n in v.get("nodes", [])}
+        for e in v.get("edges", []):
+            a, b = nodes.get(e.get("from")), nodes.get(e.get("to"))
+            if not a or not b or not e.get("evidence") or not all(x.get("shape") in ("box", "class", "hub") for x in (a, b)):
+                continue
+            out.setdefault((a.get("file") or a.get("label"), b.get("file") or b.get("label")), (a, b, e))
+    return out
+
+
+def cycles(conns, sccs):
+    """Strongly connected sets of 2+ modules over the connections: [(frozenset of keys, [(a, b, e) inside it])]."""
+    adj, info = {}, {}
+    for (ka, kb), t in conns.items():
+        if ka != kb:
+            adj.setdefault(ka, []).append(kb)
+            info[(ka, kb)] = t
+    keys = sorted({k for pair in conns for k in pair if pair[0] != pair[1]}, key=str)
+    out = []
+    for comp in sccs(keys, adj):
+        if len(comp) > 1:
+            members = frozenset(comp)
+            out.append((members, [info[p] for p in sorted(info, key=str) if p[0] in members and p[1] in members]))
+    return out
+
+
+def two_commits(args, flags):
+    """drift.py <mapPath> --base <sha> [--head <sha>] [--repo <dir>] [--check] [--json]"""
+    import pr  # worktree + scaffold helpers
+    import diagnose
+
+    def opt(name):
+        return args[args.index(name) + 1] if name in args and args.index(name) + 1 < len(args) else None
+    pos = [x for i, x in enumerate(args) if not x.startswith("--") and not (i > 0 and args[i - 1] in ("--base", "--head", "--repo"))]
+    if len(pos) != 1:
+        sys.exit(__doc__.strip())
+    try:
+        m = json.load(open(pos[0], encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        print(f"drift: cannot read {pos[0]}: {e}")
+        sys.exit(2)
+    repo = opt("--repo") or m.get("repo", {}).get("path") or "."
+    base, head = pr.resolve(repo, opt("--base")), pr.resolve(repo, opt("--head") or "HEAD")
+    if not base or not head:
+        print(f"drift: {opt('--base') if not base else opt('--head')} is not a commit in {repo}")
+        sys.exit(2)
+    try:
+        cb, ch = connections(pr.scaffold_at(repo, base)), connections(pr.scaffold_at(repo, head))
+    except RuntimeError as e:
+        print(f"drift: {e}")
+        sys.exit(2)
+    rules = (m.get("diagnosis") or {}).get("rules") or {}
+    # match scaffold boxes to the map's own boxes by file, so the rules see the map's groups and labels
+    own = {}
+    for v in m.get("views", {}).values():
+        if v.get("type") == "map":
+            groups = {g["id"]: g for g in v.get("groups", [])}
+            for n in v.get("nodes", []):
+                if n.get("file"):
+                    own.setdefault(n["file"], (n, groups))
+
+    def breaks(a, b):
+        na, ga = own.get(a.get("file"), (a, {}))
+        nb, gb = own.get(b.get("file"), (b, {}))
+        match = lambda n, p: diagnose.matcher({"groups": list(ga.values()) + list(gb.values())})(n, p) or diagnose.matcher({})(n, p)  # noqa: E731
+        return diagnose.layer_breaks(rules, na, nb, match) if rules else []
+
+    def row(k, t, side):
+        a, b, e = t
+        ev = e.get("evidence", {})
+        return {"from": a.get("label"), "to": b.get("label"), "fromFile": a.get("file"), "toFile": b.get("file"),
+                "evidence": {"commit": side, **{x: ev[x] for x in ("file", "lines", "match") if x in ev}},
+                "breaks": breaks(a, b) if side == head else []}
+    added = [row(k, ch[k], head) for k in ch if k not in cb]
+    removed = [row(k, cb[k], base) for k in cb if k not in ch]
+    crossing = [x for x in added if x["breaks"]]
+    old = {c for c, _ in cycles(cb, diagnose.sccs)}
+    new_cycles = [{"parts": sorted({str(n.get("label")) for t in inner for n in t[:2]}),
+                   "links": [row(None, t, head) for t in inner]} for c, inner in cycles(ch, diagnose.sccs) if c not in old]
+    for c in new_cycles:
+        for x in c["links"]:
+            x.pop("breaks", None)
+    report = {"base": base, "head": head, "added": added, "removed": removed, "unchanged": len(set(cb) & set(ch)),
+              "rules": rules, "crossing": len(crossing), "new_cycles": new_cycles}
+    if "--json" in flags:
+        print(json.dumps(report, indent=1, ensure_ascii=False))
+    else:
+        print(f"connections {base[:10]} → {head[:10]}: {len(added)} added, {len(removed)} removed, {report['unchanged']} unchanged"
+              + (f"; {len(crossing)} added cross diagnosis.rules" if rules else " (no diagnosis.rules to check against)"))
+        for x in added:
+            ev = x["evidence"]
+            print(f"  + {x['from']} → {x['to']}  [{ev.get('file')}:{ev.get('lines')}] {ev.get('match', '')}")
+            for why in x["breaks"]:
+                print(f"      ✗ {why}")
+        for x in removed:
+            ev = x["evidence"]
+            print(f"  - {x['from']} → {x['to']}  [was {ev.get('file')}:{ev.get('lines')} at {base[:7]}]")
+        for c in new_cycles:
+            print(f"  ✗ new cycle: {', '.join(map(str, c['parts']))}")
+            for x in c["links"]:
+                ev = x["evidence"]
+                print(f"      {x['from']} → {x['to']}  [{ev.get('file')}:{ev.get('lines')}] {ev.get('match', '')}")
+    sys.exit(1 if "--check" in flags and (crossing or new_cycles) else 0)
+
+
 def main():
+    if "--base" in sys.argv[1:]:
+        flags = {a for a in sys.argv[1:] if a in ("--json", "--check")}
+        return two_commits([a for a in sys.argv[1:] if a not in flags], flags)
     args = [a for a in sys.argv[1:] if a != "--json"]
     if len(args) != 2:
         sys.exit(__doc__.strip())
@@ -255,6 +380,9 @@ def main():
     except Exception as e:  # noqa: BLE001 - report any unreadable diagram plainly
         print(f"drift: cannot read {args[1]}: {e}")
         sys.exit(2)
+    if not boxes:
+        print(f"drift: no boxes found in {args[1]}: is it a {kind} diagram with at least one box?")
+        sys.exit(2)
     nodes, edges = model_index(m)
     mapping = {bid: match_box(lab, nodes) for bid, lab in boxes.items()}
     lab_of = lambda key: nodes[key]["label"] if key else "?"  # noqa: E731
@@ -262,7 +390,7 @@ def main():
     proven = {}
     for a, b, has_ev, lab in edges:
         proven.setdefault((nodes[a]["label"], nodes[b]["label"]), []).append(has_ev)
-    confirmed, unproven, unknown = [], [], []
+    confirmed, unproven, unknown, flipped = [], [], [], set()
     drawn = set()
     chosen = {bid: c[0] for bid, c in mapping.items() if c}
     for a, b, lab in arrows:
@@ -281,10 +409,13 @@ def main():
             confirmed.append((boxes[a], boxes[b], lab, any(proven[pair])))
         elif (pair[1], pair[0]) in proven:
             unproven.append((boxes[a], boxes[b], lab, "drawn the wrong way round: the code goes " + f"{pair[1]} → {pair[0]}"))
+            flipped.add((pair[1], pair[0]))
         else:
             unproven.append((boxes[a], boxes[b], lab, "no such connection in the code map"))
     drawn_labels = {lab_of(k) for k in chosen.values()}
-    missing = sorted({p for p, ev in proven.items() if p[0] in drawn_labels and p[1] in drawn_labels and p not in drawn and any(ev)})
+    # a reversed arrow is already reported as "the wrong way round", so its code direction is not "missing" too
+    missing = sorted({p for p, ev in proven.items() if p[0] in drawn_labels and p[1] in drawn_labels and p not in drawn
+                      and p not in flipped and any(ev)})
     unmatched = sorted(lab for bid, lab in boxes.items() if not mapping[bid])
     report = {
         "diagram": args[1], "format": kind,
