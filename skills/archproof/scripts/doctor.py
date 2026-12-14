@@ -3,7 +3,7 @@
 Usage: python3 doctor.py
 
 Checks python (3.8+), git, a Chromium-family browser for the layout steps, the optional
-diagrams package (provider logos) and Graphviz (rendering the Diagrams export), git worktree
+diagrams package (required; setup.py installs it) and Graphviz (rendering the Diagrams export), git worktree
 (pr.py, drift.py --base), the languages the scaffold reads (Python, JavaScript/TypeScript, Go,
 Java, Kotlin, Rust; no toolchains needed), that every script is present, and that
 $ARCHPROOF_HOME/maps (default ~/.archproof/maps) is writable; lists every agent skills folder
@@ -44,13 +44,15 @@ def main():
     except Exception:  # noqa: BLE001
         br = None
     print(f"{'✓' if br else '!'} browser {br or 'not found: maps still build, layout checks are skipped (set ARCHPROOF_BROWSER)'}")
+    import deps
     try:
         import cloud
         dg = cloud.diagrams_installed()
     except Exception:  # noqa: BLE001
         dg = False
     dot = shutil.which("dot")
-    print(f"{'✓' if dg else '·'} diagrams {'installed: cloud boxes show provider logos' if dg else 'not installed (optional): pip install diagrams for provider logos'}")
+    print(f"{'✓' if dg else '✗'} diagrams {'installed: cloud boxes show provider logos, the Diagrams export runs' if dg else 'not installed (required): run python3 setup.py once (installs it into ' + deps.PYLIB + ')'}")
+    ok &= dg
     print(f"{'✓' if dot else '·'} graphviz {dot or 'not found (optional): needed only to render the Diagrams export'}")
     gv = shutil.which("git") and os.popen("git --version").read().strip()
     m = re.search(r"(\d+)\.(\d+)", gv or "")

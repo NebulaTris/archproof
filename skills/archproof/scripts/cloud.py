@@ -5,7 +5,7 @@ build.py (to embed provider logos) and export.py (to write a Diagrams file).
 
 Icons are named the way the Diagrams library (diagrams.mingrammer.com) names its
 node classes, for example "aws.storage.S3" or "onprem.inmemory.Redis". Archproof
-ships no logos itself: when the `diagrams` Python package is installed, build.py
+ships no logos itself: once setup.py has installed the `diagrams` package, build.py
 reads the PNG that package ships for each icon and embeds it in the page. Without
 it, the map shows a plain glyph and the provider's name instead.
 
@@ -18,6 +18,9 @@ import os
 import re
 import sys
 from pathlib import Path, PurePosixPath
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import deps  # noqa: E402,F401  (puts setup.py's package folder on sys.path)
 
 
 def _isfile(p):

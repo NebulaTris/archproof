@@ -16,7 +16,7 @@ Usage:
   python3 export.py <model.json> --sequence <out.md>             every flow as a Mermaid sequenceDiagram
   python3 export.py <model.json> --diagrams <out.py> [--view <id>] [--render]
                                          Diagrams (diagrams.mingrammer.com) code, every map or one;
-                                         --render runs it (needs `pip install diagrams` and Graphviz)
+                                         --render runs it (needs setup.py's diagrams and Graphviz)
 
 The chart itself converts too (Download menu, bottom right) and uses its routed layout; this
 script places boxes on the model's col/row grid, so it needs no browser.
@@ -26,8 +26,9 @@ import re
 import sys
 import time
 
-PALETTE = {"flow": "#26CD94", "acc": "#F5C542", "ko": "#FF7F7C", "t1": "#5CC8FF", "t2": "#C08CFF",
-           "t3": "#FF9EDB", "hi": "#A9BCCB", "dim": "#7FA196"}
+# Ember, the default theme: coral on ink
+PALETTE = {"flow": "#e8855a", "acc": "#f5c842", "ko": "#e5625e", "t1": "#6fa8dd", "t2": "#7f77dd",
+           "t3": "#5dcaa5", "hi": "#bdb8ab", "dim": "#8b877c"}
 
 
 def mid(s):
@@ -254,8 +255,8 @@ def sequence_all(m):
 # ---------- Diagrams (diagrams.mingrammer.com): architecture as Python code, with provider icons ----------
 
 # Midnight, the map's default theme; a model's brand (DESIGN.md) replaces it.
-DIAGRAM_THEME = {"bg": "#061F2C", "ink": "#D6E7DF", "panel": "#082636", "line": "#21485A", "edge": "#26CD94",
-                 "muted": "#7FA196", "font": "Inter", "mono": "JetBrains Mono"}
+DIAGRAM_THEME = {"bg": "#08080e", "ink": "#e8e4d9", "panel": "#0e0e18", "line": "#2b2b3c", "edge": "#e8855a",
+                 "muted": "#8b877c", "font": "Georgia", "mono": "JetBrains Mono"}
 LANG = {".py": "Python", ".js": "Javascript", ".mjs": "Javascript", ".jsx": "Javascript", ".ts": "Typescript",
         ".tsx": "Typescript", ".go": "Go", ".java": "Java", ".rb": "Ruby", ".rs": "Rust", ".kt": "Kotlin",
         ".swift": "Swift", ".php": "Php", ".cs": "Csharp", ".c": "C", ".cpp": "Cpp", ".scala": "Scala"}
@@ -291,7 +292,25 @@ def contrast(a, b):
     return (la + 0.05) / (lb + 0.05)
 
 
-def diagrams_node(n):
+DIR_LANG = {"java": "Java", "kotlin": "Kotlin", "scala": "Scala", "go": "Go", "rust": "Rust", "python": "Python"}
+
+
+def folder_lang(n, m):
+    """A folder box's language: the most common source extension in the view it opens, else its path."""
+    exts = {}
+    for c in ((m or {}).get("views", {}).get(n.get("opens") or "", {}) or {}).get("nodes", []):
+        e = re.search(r"\.[a-z]+$", str(c.get("file", "")))
+        if e and e.group(0) in LANG:
+            exts[e.group(0)] = exts.get(e.group(0), 0) + 1
+    if exts:
+        return LANG[max(sorted(exts), key=exts.get)]
+    for seg in reversed(str(n.get("file", "")).lower().split("/")):
+        if seg in DIR_LANG:
+            return DIR_LANG[seg]
+    return None
+
+
+def diagrams_node(n, m=None):
     """The Diagrams class for a box: its icon, else one picked from its shape and language."""
     if n.get("icon"):
         return n["icon"]
@@ -305,6 +324,9 @@ def diagrams_node(n):
         return "onprem.network.Internet"
     if ext and ext.group(0) in LANG:
         return "programming.language." + LANG[ext.group(0)]
+    lang = None if shape == "hub" else folder_lang(n, m)
+    if lang:
+        return "programming.language." + lang
     return "onprem.compute.Server" if shape == "hub" else "generic.blank.Blank"
 
 
@@ -325,7 +347,7 @@ def pystr(s):
 
 def diagrams_code(m, views):
     t = diagrams_theme(m)
-    used = sorted({diagrams_node(n) for v in views for n in v.get("nodes", [])})
+    used = sorted({diagrams_node(n, m) for v in views for n in v.get("nodes", [])})
     imports = {}
     for path in used:
         mod, cls = path.rsplit(".", 1)
@@ -358,9 +380,9 @@ def diagrams_code(m, views):
                 pad = "        "
             for n in members:
                 label = "\n".join(wrap(str(n.get("label", n["id"])), 20) + (wrap(str(n["sub"]), 22) if n.get("sub") else []))
-                L.append(f"{pad}{mid(n['id'])} = {diagrams_node(n).rsplit('.', 1)[1]}({pystr(label)})")
+                L.append(f"{pad}{mid(n['id'])} = {diagrams_node(n, m).rsplit('.', 1)[1]}({pystr(label)})")
         for g in [n for n in nodes if n.get("group") not in {x.get("id") for x in v.get("groups", [])}] if v.get("groups") else []:
-            L.append(f"    {mid(g['id'])} = {diagrams_node(g).rsplit('.', 1)[1]}({pystr(g.get('label', g['id']))})")
+            L.append(f"    {mid(g['id'])} = {diagrams_node(g, m).rsplit('.', 1)[1]}({pystr(g.get('label', g['id']))})")
         for e in v.get("edges", []):
             ev = e.get("evidence") or {}
             where = f"  # {ev.get('file')}:{ev.get('lines')}" if ev.get("file") else ""
@@ -876,9 +898,11 @@ def main():
             import os
             import subprocess
             d = os.path.dirname(os.path.abspath(out))
-            r = subprocess.run([sys.executable, os.path.abspath(out)], cwd=d, capture_output=True, text=True)
+            import deps
+            r = subprocess.run([sys.executable, os.path.abspath(out)], cwd=d, capture_output=True, text=True, env=deps.child_env())
             if r.returncode:
-                sys.exit("export: rendering failed (is `diagrams` installed, and Graphviz's `dot` on PATH?)\n" + r.stderr[-800:])
+                last = (r.stderr.strip().splitlines() or ["no output"])[-1]
+                sys.exit(f"export: rendering failed: {last}\n  fix: run python3 setup.py (installs diagrams and says how to get Graphviz's `dot`)")
             print("rendered", len(maps), "PNG(s) in", d)
     if "--excalidraw" in a:
         out = a[a.index("--excalidraw") + 1]

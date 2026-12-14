@@ -18,7 +18,7 @@
 
 <br>
 
-[**quick start**](#00--three-steps-then-it-explains-itself) · [how it works](#01--how-it-works-in-one-picture) · [see it explain](#02--it-shows-what-happens-not-just-boxes) · [14 diagrams](#03--fourteen-diagrams-one-proven-model) · [your stack](#04--reads-your-stack) · [diagnosis & PRs](#05--diagnosis-prs-and-drift) · [themes](#06--nebulatris-archify-or-your-brand) · [import](#07--bring-the-diagram-you-already-have) · [cloud icons](#08--cloud-with-real-logos) · [export](#09--export-anywhere) · [every agent](#10--install-in-any-agent)
+[**quick start**](#00--three-steps-then-it-explains-itself) · [how it works](#01--how-it-works-in-one-picture) · [see it explain](#02--it-shows-what-happens-not-just-boxes) · [14 diagrams](#03--fourteen-diagrams-one-proven-model) · [your stack](#04--reads-your-stack) · [diagnosis & PRs](#05--diagnosis-prs-and-drift) · [themes](#06--ember-archify-or-your-brand) · [import](#07--bring-the-diagram-you-already-have) · [cloud icons](#08--cloud-with-real-logos) · [export](#09--export-anywhere) · [every agent](#10--install-in-any-agent)
 
 <br>
 
@@ -56,7 +56,7 @@ Architecture diagrams are usually right on the day someone draws them, and then 
 npx skills add NebulaTris/archproof
 ```
 
-<sub>Finds your agents and installs for each of them. Other ways: <a href="#10--install-in-any-agent">every agent</a>.</sub>
+<sub>Finds your agents and installs for each of them. On first use the agent runs <code>setup.py</code> once to add the <code>diagrams</code> package (provider logos, Diagrams export). Needs python3 and git. Other ways: <a href="#10--install-in-any-agent">every agent</a>.</sub>
 
 </td>
 <td width="33%" valign="top">
@@ -331,9 +331,9 @@ $ python3 scripts/pr.py . --base 1601ebb --head 5ac5a9f
 
 <br>
 
-## 06 · NebulaTris, Archify, *or your brand*
+## 06 · Ember, Archify, *or your brand*
 
-The page opens in **NebulaTris**, the look of this README: a `#08080e` canvas, warm paper text, one coral accent, *Playfair Display* titles, Inter body and JetBrains Mono labels. Fifteen themes in all, switched with **`T`** or the palette button; **`⇧T`** flips the current theme between its dark and light version. The page remembers each reader's choice.
+The page opens in **Ember**, the look of this README: a `#08080e` canvas, warm paper text, one coral accent, set in Georgia, the serif of Archify's diagrams, with JetBrains Mono labels. Fifteen themes in all, switched with **`T`** or the palette button; **`⇧T`** flips the current theme between its dark and light version. The page remembers each reader's choice.
 
 The four presets of [Archify](https://github.com/tt-a1i/archify) come in dark and light: **classic**, **signal flow**, **blueprint** and **editorial**.
 
@@ -443,7 +443,7 @@ fontFamily: "Charlie Display"
 
 **NebulaTris** · this README · the banner, the GIF and the feature screenshots here wear the design system of [nebulatris.co](https://nebulatris.co): `#08080e` canvas, `#e8e4d9` warm paper text, one coral accent `#e8855a`, gold, purple and teal as secondary accents, *Playfair Display* headings, Inter body and JetBrains Mono labels, read straight from its design-system document by `brand.py`.
 
-<img src="docs/img/theme-brand.jpg" alt="The notebox map in NebulaTris's brand: near-black canvas, warm off-white text, coral accent, Playfair Display headings" width="100%">
+<img src="docs/img/theme-brand.jpg" alt="The notebox map in the Ember theme: near-black canvas, warm off-white text, coral accent, serif headings" width="100%">
 
 </td>
 </tr>
@@ -500,20 +500,20 @@ Or just ask: *"import docs/architecture.drawio and check it against the code"*, 
 
 ## 08 · cloud, *with real logos*
 
-<img src="docs/img/cloud-map.jpg" alt="The photoshare example mapped by Archproof in the NebulaTris theme: Python modules on the left, and the AWS services the code calls (ElastiCache, SNS, SQS, S3, DynamoDB) on the right, each with its AWS icon; handler.py shows the Lambda icon because Terraform runs it as a Lambda." width="100%">
+<img src="docs/img/cloud-map.jpg" alt="The photoshare example mapped by Archproof in the Ember theme: Python modules on the left, and the AWS services the code calls (ElastiCache, SNS, SQS, S3, DynamoDB) on the right, each with its AWS icon; handler.py shows the Lambda icon because Terraform runs it as a Lambda." width="100%">
 
 When the code talks to a cloud service or a datastore, the map says so with that product's icon. The scaffold finds them on its own and proves each one:
 
 - **in the code:** `boto3.client("s3")`, `@aws-sdk/client-sqs`, `aws-sdk-go-v2/service/dynamodb`, and clients for Redis, PostgreSQL, MySQL, MongoDB, Kafka, RabbitMQ, Elasticsearch, Google Cloud Storage, Pub/Sub, BigQuery, Firestore, Azure Blob Storage, Service Bus and Cosmos DB, each with the line that calls it;
 - **in the infrastructure:** Terraform `resource` blocks for AWS, Google Cloud and Azure, and `image:` lines in docker-compose. A service the code uses is then proven twice, and a Lambda whose `handler` points at a file in the repo puts the Lambda icon on that file's box.
 
-The icons are the ones [Diagrams](https://diagrams.mingrammer.com) uses (`aws.storage.S3`, `gcp.analytics.Pubsub`, `onprem.inmemory.Redis`…), and any box can name one with an `icon` field. With `pip install diagrams`, the build embeds the logos from that package; without it, boxes keep a plain glyph and the provider's name. Each logo sits on a small light tile, so it reads on every theme, including your DESIGN.md. Press **`D`** for the **Diagrams (icons)** view: every box as an icon card, the way Diagrams draws it, right in the page.
+The icons are the ones [Diagrams](https://diagrams.mingrammer.com) uses (`aws.storage.S3`, `gcp.analytics.Pubsub`, `onprem.inmemory.Redis`…), and any box can name one with an `icon` field. The skill's one-time `setup.py` installs that package (into `~/.archproof/pylib`, no admin rights), and the build embeds its logos; if setup hasn't run, boxes keep a plain glyph and the provider's name. Each logo sits on a small light tile, so it reads on every theme, including your DESIGN.md. Press **`D`** for the **Diagrams (icons)** view: every box as an icon card, the way Diagrams draws it, right in the page.
 
 <table>
 <tr>
 <td width="50%" valign="top">
 
-**Diagrams, as code.** Download → *Diagrams (Python)* writes the current view, or every level, as [Diagrams](https://diagrams.mingrammer.com) code: provider icons, groups as clusters, the colours and fonts of the theme on screen, and the file and line that prove each arrow as a comment after it. Run it to get a PNG (it needs `pip install diagrams` and Graphviz), or keep it in the repo as architecture-as-code.
+**Diagrams, as code.** Download → *Diagrams (Python)* writes the current view, or every level, as [Diagrams](https://diagrams.mingrammer.com) code: provider icons, groups as clusters, the colours and fonts of the theme on screen, and the file and line that prove each arrow as a comment after it. Run it to get a PNG (it needs the `diagrams` package from `setup.py`, and Graphviz: `brew install graphviz`), or keep it in the repo as architecture-as-code.
 
 From the command line: `export.py <model> --diagrams arch.py [--view <id>] [--render]`, in the model's brand.
 
@@ -522,7 +522,7 @@ The [photoshare](examples/photoshare) example (S3, SQS, SNS, DynamoDB, ElastiCac
 </td>
 <td width="50%" valign="top">
 
-<img src="docs/img/cloud-diagrams.jpg" alt="The same photoshare system map exported as Diagrams code and rendered: users, the repo, and the five AWS services as icon cards in the NebulaTris colours." width="100%">
+<img src="docs/img/cloud-diagrams.jpg" alt="The same photoshare system map exported as Diagrams code and rendered: users, the repo, and the five AWS services as icon cards in the Ember colours." width="100%">
 
 </td>
 </tr>

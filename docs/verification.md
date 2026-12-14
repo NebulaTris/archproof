@@ -36,7 +36,7 @@ Every factual claim in the [README](../README.md), where it appears, and the che
 | Fourteen diagram types; `D` switches; drawn from the same model | Fourteen diagram types | Browser test of the eleven `D` types on the notebox and javashop maps and of the erd, lifecycle and timeline views through `#view=…` (`tests/test_browser.py`: no page errors, SVG text drawn); screenshots of each in this README | ✅ |
 | Each type animates in and exports PNG, SVG and Figma | Seven diagram types | Browser test: swimlane exported SVG and PNG; matrix copied to the clipboard as Figma SVG (no classes, no CSS variables) | ✅ |
 | Matrix cells show the proof on hover | Seven diagram types | Each filled cell carries a tooltip with file, line and code | ✅ |
-| Fifteen themes, NebulaTris the default; `T` switches, `⇧T` flips dark/light; the choice is remembered | NebulaTris, Archify, or your brand | Screenshots of all fifteen on javashop; with no saved choice the page opens in `nebulatris` (the inline script's fallback); choice stored in `localStorage` | ✅ |
+| Fifteen themes, Ember the default; `T` switches, `⇧T` flips dark/light; the choice is remembered | Ember, Archify, or your brand | Screenshots of all fifteen on javashop; with no saved choice the page opens in `ember` (the inline script's fallback); choice stored in `localStorage` | ✅ |
 | The address keeps the view, diagram type, flow step and trace | Reading the map | `#view=comp&type=matrix` reopens the matrix; flow and step are in the hash | ✅ |
 | Keyboard: `/` search, `F` full screen, `L` legend, `⇧1`, `⇧0`, Tab and Enter on boxes | Reading the map | The template's key handlers | ✅ |
 
@@ -84,7 +84,7 @@ Every factual claim in the [README](../README.md), where it appears, and the che
 |---|---|---|---|
 | The left half of the *why* figure is the old diagram, with 2 of 5 arrows wrong and 6 real connections missing (7 before 2.0, when the true direction of the reversed arrow was also listed as missing) | Why | Drawn from `examples/notebox/docs/architecture.mmd` (the same 7 boxes and 5 arrows); counts from `drift.py` output | ✅ |
 | The *how it works* figure | How it works | Each step names the scripts that do it; the outputs match the features listed here | ✅ |
-| The GIF | Header | Recorded from `notebox.archproof.html` in the NebulaTris brand: build, proof, flow, sequence, diagram types, drill-down, themes, export | ✅ |
+| The GIF | Header | Recorded from `notebox.archproof.html` in the Ember theme: build, proof, flow, sequence, diagram types, drill-down, themes, export | ✅ |
 
 ## Accuracy and models
 
@@ -107,8 +107,8 @@ Every factual claim in the [README](../README.md), where it appears, and the che
 | Terraform and docker-compose declarations prove the same boxes | photoshare's `infra/main.tf` blocks became each AWS box's `file`/`lines`; Redis in the code plus `aws_elasticache_cluster` became one ElastiCache box; the Lambda's `handler = "lambda.handler.handler"` put the Lambda icon on `lambda/handler.py` |
 | Every icon name in the catalogue is a real Diagrams node | all 61 names in `cloud.py` resolve to a class and a PNG in `diagrams` 0.25.1 |
 | Logos come from the installed Diagrams package; without it the map shows glyphs | built photoshare with and without `diagrams` installed (a clean venv): logos embedded in one, plain glyphs and a provider tag in the other, no page errors |
-| Logos show on every theme and in PNG, SVG and Figma exports | photoshare screenshots in Midnight, Daylight and the NebulaTris brand; the PNG and SVG downloads and `figmaSVG()` contain the images |
-| Diagrams export, from the page and from `export.py`, runs and renders | the page's "Diagrams" and "every level" downloads and `export.py --diagrams --render` were run with `diagrams` 0.25.1 and Graphviz on notebox and photoshare, in Midnight and the NebulaTris brand |
+| Logos show on every theme and in PNG, SVG and Figma exports | photoshare screenshots in Midnight, Daylight and the Ember theme; the PNG and SVG downloads and `figmaSVG()` contain the images |
+| Diagrams export, from the page and from `export.py`, runs and renders | the page's "Diagrams" and "every level" downloads and `export.py --diagrams --render` were run with `diagrams` 0.25.1 and Graphviz on notebox and photoshare, in Midnight and the Ember theme |
 | An agent maps a new cloud repo end to end | Claude Code 2.1.336 (`claude -p`, the skill as a project skill, nothing installed) on a fresh repo of three Python modules using DynamoDB, SQS, SNS and Redis, with Terraform: it gave every service its `icon`, marked the Lambda handler, built a clean map (0 errors, layout clean) and wrote Diagrams code; that code rendered all five diagrams with `diagrams` 0.25.1 and Graphviz |
 | The seventh diagram type, Diagrams icon cards, draws every map | Browser test on notebox, photoshare and a four-language multi-cloud repo (AWS, Google Cloud, Azure, Redis, Postgres, Kafka): no page errors; curves that would cross a card run along the gap between rows |
 

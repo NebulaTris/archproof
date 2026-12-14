@@ -10,7 +10,7 @@ on top of each other, crossings, hidden or overlapping labels and overflowing
 hub subtitles.
 
 --export-svg writes a clean standalone SVG of one view (no hover, trace, flow
-or minimap) in the given theme (default: nebulatris; e.g. daylight for light).
+or minimap) in the given theme (default: ember; e.g. daylight for light).
 
 Exits 0 when there are no layout errors (or the SVG was written), 1 when there
 are layout errors, 2 when no browser could be found (set ARCHPROOF_BROWSER to
@@ -113,7 +113,7 @@ def main():
     if view is not None:
         if not out:
             sys.exit(__doc__.strip())
-        export_svg(args[0], view, theme or "nebulatris", out)
+        export_svg(args[0], view, theme or "ember", out)
         return
     results, problem = dump(args[0], "check", "archproof-check")
     if problem:

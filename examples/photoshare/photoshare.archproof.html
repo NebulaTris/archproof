@@ -6,9 +6,9 @@
 <title>photoshare · Archproof</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
-<script>(function(){var r=document.documentElement,t=null;try{t=localStorage.getItem('archproof.theme');}catch(e){}r.dataset.theme=/^(nebulatris|midnight|daylight|blueprint|paper|contrast|editorial|brand|archify-(classic|blueprint|editorial)-(dark|light)|signal-flow-(dark|light))$/.test(t||'')?t:'nebulatris';})()</script>
+<script>(function(){var r=document.documentElement,t=null;try{t=localStorage.getItem('archproof.theme');}catch(e){}r.dataset.theme=/^(ember|midnight|daylight|blueprint|paper|contrast|editorial|brand|archify-(classic|blueprint|editorial)-(dark|light)|signal-flow-(dark|light))$/.test(t||'')?t:'ember';})()</script>
 <style>
-/* defaults are nebulatris, so anything without a theme (a standalone export, an old saved choice) reads as it */
+/* defaults are ember, so anything without a theme (a standalone export, an old saved choice) reads as it */
 :root{
   --bg:#08080e; --panel:#0e0e18; --deep:#0b0b13; --ln:#e8e4d9; --dim:#8b877c;
   --track:#1b1b28; --rail:#2b2b3c; --flow:#e8855a; --acc:#f5c842; --ko:#e5625e;
@@ -16,10 +16,13 @@
   --glass:rgba(8,8,14,.82); --glass2:rgba(14,14,24,.94); --glass3:rgba(11,11,19,.88); --code:#5dcaa5; --badge:#2a1d12;
   --nf1:#14141f; --nf2:#0e0e18; --hf1:#2b1a12; --hf2:#1c120e; --hf3:#110b09; --hubdot:#2b1a12; --actorfill:#1d1a10;
   --focus:#e8855a; --title1:#e8e4d9; --title2:#e8e4d9; --card1:#12121d; --card2:#0e0e18; --shadow:rgba(0,0,0,.55); --edgeline:rgba(232,228,217,.09);
-  --sans:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --sans:Georgia,"Times New Roman",serif;
   --mono:"JetBrains Mono","DM Mono","SF Mono",Menlo,Consolas,monospace;
-  --display:"Playfair Display",Georgia,"Times New Roman",serif;
+  --display:Georgia,"Times New Roman",serif;
 }
+/* Ember is set in Georgia, the serif of Archify's diagrams; every other theme keeps Inter and Playfair Display
+   (:where keeps this below each theme's own rule, so a theme that sets its fonts still wins) */
+:root:where(:not([data-theme="ember"])){--sans:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;--display:"Playfair Display",Georgia,"Times New Roman",serif}
 :root[data-theme="midnight"]{
   --display:var(--sans);
   --bg:#061F2C; --panel:#082636; --deep:#03141D; --ln:#D6E7DF; --dim:#7FA196;
@@ -87,21 +90,21 @@
   --nf1:#FFFFFF; --nf2:#F3F6F8; --hf1:#E3F7EF; --hf2:#CDEFE2; --hf3:#B8E6D4; --hubdot:#E3F7EF; --actorfill:#FFF8E6;
   --title1:#13232B; --title2:#0E7A57; --card1:#FFFFFF; --card2:#F8FAFB; --shadow:rgba(20,40,55,.14); --edgeline:rgba(19,35,43,.10);
 }
-/* nebulatris: the default. Deep ink canvas, coral accent, gold / purple / teal / blue secondaries;
+/* ember: the default. Deep ink canvas, coral accent, gold / purple / teal / blue secondaries;
    Playfair Display headings, Inter body, JetBrains Mono labels */
-:root[data-theme="nebulatris"]{
+:root[data-theme="ember"]{
   --bg:#08080e; --panel:#0e0e18; --deep:#0b0b13; --ln:#e8e4d9; --dim:#8b877c;
   --track:#1b1b28; --rail:#2b2b3c; --flow:#e8855a; --acc:#f5c842; --ko:#e5625e;
   --hi:#bdb8ab; --vi:#958f82; --t1:#6fa8dd; --t2:#7f77dd; --t3:#5dcaa5;
   --glass:rgba(8,8,14,.82); --glass2:rgba(14,14,24,.94); --glass3:rgba(11,11,19,.88); --code:#5dcaa5; --badge:#2a1d12;
   --nf1:#14141f; --nf2:#0e0e18; --hf1:#2b1a12; --hf2:#1c120e; --hf3:#110b09; --hubdot:#2b1a12; --actorfill:#1d1a10;
   --focus:#e8855a; --title1:#e8e4d9; --title2:#e8e4d9; --card1:#12121d; --card2:#0e0e18; --shadow:rgba(0,0,0,.55); --edgeline:rgba(232,228,217,.09);
-  --sans:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif; --display:"Playfair Display",Georgia,"Times New Roman",serif;
+  --sans:Georgia,"Times New Roman",serif; --display:Georgia,"Times New Roman",serif;
 }
-:root[data-theme="nebulatris"] .vtitle h1{background:none;color:var(--ln);font-size:27px;letter-spacing:-.1px}
-:root[data-theme="nebulatris"] .grp .gl{fill:var(--ln)}
-:root[data-theme="nebulatris"] .edge path.ln{opacity:.95}
-:root[data-theme="nebulatris"] #flowbar .ctl button.on{border-color:var(--flow);color:var(--flow)}
+:root[data-theme="ember"] .vtitle h1{background:none;color:var(--ln);font-size:27px;letter-spacing:-.1px}
+:root[data-theme="ember"] .grp .gl{fill:var(--ln)}
+:root[data-theme="ember"] .edge path.ln{opacity:.95}
+:root[data-theme="ember"] #flowbar .ctl button.on{border-color:var(--flow);color:var(--flow)}
 /* Archify's four presets, dark and light (palette values from archify's template and DESIGN.md);
    mono-forward type: JetBrains Mono for everything */
 :root[data-theme="archify-classic-dark"]{
@@ -551,7 +554,7 @@ body{background-color:var(--bg);background-image:
 .vtitle h1,#tour h3,.detail h2{font-family:var(--display,var(--sans))}
 
 /* ---------- theme surfaces ---------- */
-:root[data-theme="nebulatris"] body{background-image:radial-gradient(1100px 620px at 50% -12%,rgba(232,133,90,.07),transparent 60%),radial-gradient(900px 600px at 100% 110%,rgba(127,119,221,.05),transparent 60%),radial-gradient(rgba(232,228,217,.075) 1px,transparent 1.2px);background-size:auto,auto,24px 24px}
+:root[data-theme="ember"] body{background-image:radial-gradient(1100px 620px at 50% -12%,rgba(232,133,90,.07),transparent 60%),radial-gradient(900px 600px at 100% 110%,rgba(127,119,221,.05),transparent 60%),radial-gradient(rgba(232,228,217,.075) 1px,transparent 1.2px);background-size:auto,auto,24px 24px}
 :root[data-theme="archify-classic-dark"] body{background-image:radial-gradient(rgba(148,163,184,.16) 1px,transparent 1.2px);background-size:22px 22px}
 :root[data-theme="archify-classic-light"] body{background-image:radial-gradient(#e2e7ec 1.2px,transparent 1.4px);background-size:22px 22px}
 :root[data-theme="signal-flow-dark"] body{background-image:radial-gradient(circle at 18% -8%,rgba(34,211,238,.14),transparent 34rem),radial-gradient(circle at 92% 18%,rgba(139,92,246,.12),transparent 30rem);background-size:auto}
@@ -566,7 +569,7 @@ body{background-color:var(--bg);background-image:
 :root[data-theme^="archify-blueprint-"] .grp rect{rx:4px}
 :root[data-theme^="archify-editorial-"] .node .bx{filter:none}
 :root[data-theme^="archify-editorial-"] .vtitle h1{background:none;color:var(--ln)}
-:root[data-theme$="-light"] .node .bx,:root[data-theme="nebulatris"] .ent .bx{filter:drop-shadow(0 4px 10px var(--shadow))}
+:root[data-theme$="-light"] .node .bx,:root[data-theme="ember"] .ent .bx{filter:drop-shadow(0 4px 10px var(--shadow))}
 #tmenu{max-height:72vh;overflow:auto}
 #modeb svg{width:15px;height:15px}
 
@@ -893,7 +896,7 @@ function recolorStreams() { Object.values(STREAM_BY_KIND).forEach(list => list.f
 // Light and dark: every colour comes from CSS variables, so a switch re-reads them and redraws the view.
 // [id, label, swatches, menu section, light/dark partner]
 const THEMES = [
-  ['nebulatris', 'NebulaTris', ['#08080e', '#e8855a', '#f5c842']],
+  ['ember', 'Ember', ['#08080e', '#e8855a', '#f5c842']],
   ['midnight', 'Midnight', ['#061F2C', '#26CD94', '#5CC8FF']],
   ['daylight', 'Daylight', ['#F5F7F9', '#0E9F6E', '#1F7FAE']],
   ['blueprint', 'Blueprint', ['#0B1E3A', '#4FD1FF', '#FFD166']],
@@ -912,16 +915,16 @@ const THEMES = [
 // a brand profile in the model (repo colours and font) becomes the first theme, and the default
 if (M.brand) THEMES.unshift(['brand', M.brand.name || 'Brand', [M.brand.paper, M.brand.ink, M.brand.accent]]);
 // a saved choice this page can't draw (a brand from another chart) falls back to the default
-if (!THEMES.some(t => t[0] === document.documentElement.dataset.theme)) document.documentElement.dataset.theme = M.brand ? 'brand' : 'nebulatris';
+if (!THEMES.some(t => t[0] === document.documentElement.dataset.theme)) document.documentElement.dataset.theme = M.brand ? 'brand' : 'ember';
 const themeRow = t => THEMES.find(x => x[0] === t);
 const isDarkTheme = t => { const r = themeRow(t); return r ? lum(r[2][0]) < .4 : true; };
-// the quick light/dark toggle: a theme's own partner, else nebulatris for light themes and daylight for dark ones
-const partnerOf = t => (themeRow(t) || [])[4] || (isDarkTheme(t) ? 'daylight' : 'nebulatris');
+// the quick light/dark toggle: a theme's own partner, else ember for light themes and daylight for dark ones
+const partnerOf = t => (themeRow(t) || [])[4] || (isDarkTheme(t) ? 'daylight' : 'ember');
 const pairOf = t => isDarkTheme(t) ? [partnerOf(t), t] : [t, partnerOf(t)];
 const MODE_ICON = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="5.6"/><path d="M8 2.4a5.6 5.6 0 0 1 0 11.2z" fill="currentColor"/></svg>';
 const PALETTE_ICON = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 1.8a6.2 6.2 0 1 0 0 12.4c1 0 1.4-.6 1.4-1.3 0-.9-.8-1.2-.8-2 0-.7.6-1.2 1.4-1.2h1.6a2.6 2.6 0 0 0 2.6-2.6C14.2 4.3 11.4 1.8 8 1.8z"/><circle cx="4.9" cy="7.2" r=".9" fill="currentColor"/><circle cx="7.2" cy="4.6" r=".9" fill="currentColor"/><circle cx="10.4" cy="5" r=".9" fill="currentColor"/></svg>';
 const DL_ICON = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v8M4.8 7 8 10.2 11.2 7M2.5 12v1.5h11V12"/></svg>';
-const themeNow = () => document.documentElement.dataset.theme || 'nebulatris';
+const themeNow = () => document.documentElement.dataset.theme || 'ember';
 // quiet: switch the colours only (no save, no redraw), for exports that draw both themes of a pair
 function applyThemeVars(t) {
   document.documentElement.dataset.theme = t;

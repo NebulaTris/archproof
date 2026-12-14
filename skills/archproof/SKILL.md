@@ -1,14 +1,14 @@
 ---
 name: archproof
 description: Builds a code-proven, interactive HTML architecture map of any repo. Drill from the system to single functions, play request flows, take a self-playing tour, and hover any arrow to see the exact line of code that proves it. Reads Java, Kotlin, Go, Rust, Python and JS/TS; draws ERDs, state lifecycles and timelines from code; 14 diagram types; finds cycles, hubs and layer breaks; maps what a PR changes; checks diagrams for drift; writes a one-page brief; exports PNG, SVG, Mermaid, Excalidraw and Figma. Use when the user says map this repo, make an architecture diagram of this service, how does this codebase fit together, onboarding map or visual overview for a new joiner, trace a request from the API to the database, draw the ERD, show the status lifecycle, what does this PR change in the architecture, is our architecture diagram still true, what changed since commit X, find dependency cycles or god classes, write an architecture brief for Confluence, refresh the archproof map, or /archproof.
-compatibility: Needs python3 and git. A Chromium-family browser enables the layout check; without one the chart still builds. Works in any agent that can read files and run shell commands, with any capable model, including open-weight ones. No network calls, no MCP servers required.
+compatibility: Needs python3, git and the diagrams package, which setup.py installs once. A Chromium-family browser enables the layout check; without one the chart still builds. Works in any agent that can read files and run shell commands, with any capable model, including open-weight ones. No network calls after setup, no MCP servers required.
 ---
 
 # Archproof
 
 Builds one self-contained HTML file: an interactive, drill-down map of a repo. Scripts read the code and write the structure; you read the code and write the words; a fixed renderer draws it. Nothing is drawn until it is checked against the code.
 
-`SKILL_DIR` is the folder containing this file. Run every script as `python3 SKILL_DIR/scripts/<name>.py`. The scripts make no network calls. If a step fails for a reason you can't fix, run `doctor.py` and report what it says. Set `ARCHPROOF_HOME` to an absolute path to move the saved maps and brands (default `~/.archproof`).
+`SKILL_DIR` is the folder containing this file. Run every script as `python3 SKILL_DIR/scripts/<name>.py`. The scripts make no network calls, except `setup.py`, which installs the `diagrams` package from PyPI once. If a step fails for a reason you can't fix, run `doctor.py` and report what it says. Set `ARCHPROOF_HOME` to an absolute path to move the saved maps and brands (default `~/.archproof`).
 
 ## Route the request first
 
@@ -39,6 +39,7 @@ Load a reference only when its row applies. Examples teach the shape of the JSON
 
 ## Workflow
 
+0. **Set up, once per machine.** Run `doctor.py`. If it reports `✗ diagrams`, run `setup.py` (it installs `diagrams` into `~/.archproof/pylib`, no admin rights) and continue; tell the user if it fails. If Graphviz is missing, setup prints the install command: pass it on, but keep going, since only the Diagrams PNG render needs it.
 1. **Locate.** `repo_info.py <repo>` prints `mapPath`, `mapExists`, `mappedCommit` and `htmlPath`. If `mapExists`, update that model from `git -C <repo> diff --stat <mappedCommit> HEAD` instead of starting over.
 2. **Scaffold.** `scaffold.py <repo>` writes a valid starting model to `mapPath`:
    - modules and every import between them, with evidence;
@@ -87,7 +88,7 @@ Do one view at a time: `repo_info` → `scaffold` → for each view, open its fi
   - `--sequence flows.md`;
   - `--diagrams arch.py [--render]`;
   - `--brief out.html|out.md`.
-- **Brand:** `brand.py <DESIGN.md|tokens.json|tailwind.config.js|theme.css> --write <mapPath> --name "<Brand>"`, with `--save <name>` to reuse it. Without a brand, the page opens in the NebulaTris theme, and readers can switch to the Archify presets, Daylight, Blueprint, Paper, High contrast or Editorial.
+- **Brand:** `brand.py <DESIGN.md|tokens.json|tailwind.config.js|theme.css> --write <mapPath> --name "<Brand>"`, with `--save <name>` to reuse it. Without a brand, the page opens in the Ember theme, and readers can switch to the Archify presets, Daylight, Blueprint, Paper, High contrast or Editorial.
 
 ## Boundaries
 
