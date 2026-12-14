@@ -36,7 +36,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from coverage import files as source_files  # noqa: E402
 import entities  # noqa: E402
-import readers  # noqa: E402
+from readers import registry as readers  # noqa: E402
 from readers import jvm  # noqa: E402
 from readers.common import mask, word_line  # noqa: E402
 from readers.python import STDLIB, py_module_name  # noqa: E402,F401  (kept importable from here)

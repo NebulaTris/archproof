@@ -58,10 +58,12 @@ def main():
     print(f"{'✓' if wt else '!'} git worktree {'available: pr.py and drift.py --base can check out a second commit' if wt else 'needs git 2.17+ (pr.py and drift.py --base)'}")
     langs = {".py": "Python", ".js": "JavaScript", ".ts": "TypeScript", ".go": "Go", ".java": "Java", ".kt": "Kotlin", ".rs": "Rust"}
     try:
-        import readers
-        have = set(readers.READERS)
-    except Exception:  # noqa: BLE001 - report what is there without failing
-        have = {".py", ".js", ".ts", ".go"} | {e for e, f in ((".java", "jvm"), (".kt", "jvm"), (".rs", "rust")) if (HERE / "readers" / f"{f}.py").is_file()}
+        from readers import registry
+        have = set(registry.READERS)
+    except Exception as e:  # noqa: BLE001 - a broken install must show here, not as a scaffold traceback
+        print(f"✗ language readers cannot load ({type(e).__name__}: {e}): reinstall the skill; scripts/readers/ must be complete")
+        have = set()
+        ok = False
     print("✓ scaffold languages: " + ", ".join(n for e, n in langs.items() if e in have)
           + " (read as text: no JDK, Kotlin or Rust toolchain needed)")
     missing = [n for e, n in langs.items() if e not in have]
