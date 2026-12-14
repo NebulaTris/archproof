@@ -1,0 +1,17 @@
+Archproof
+Copyright (c) 2026 NebulaTris. Licensed under the MIT License (see LICENSE).
+
+This product includes ideas and values from the following projects:
+
+- Archify (https://github.com/tt-a1i/archify), Copyright (c) 2026 tt-a1i and contributors,
+  licensed under the Apache License, Version 2.0. The colour values of the "Archify" theme family
+  (classic, signal-flow, blueprint and editorial presets, dark and light) are adapted from Archify's
+  design tokens. Several features were designed after ideas in Archify: the one-command finalize gate
+  and receipt, PR change views, architecture diagnosis, drift between two commits, the extra diagram
+  types and the architecture brief. They were written for Archproof; no Archify source code is included.
+
+- JetBrains Mono (https://github.com/JetBrains/JetBrainsMono), Copyright 2020 The JetBrains Mono
+  Project Authors, licensed under the SIL Open Font License, Version 1.1. The font is embedded in the
+  page template; the licence is in skills/archproof/assets/fonts/OFL-JetBrainsMono.txt.
+
+- diagram-design (https://github.com/cathrynlavery/diagram-design): diagram-craft ideas.

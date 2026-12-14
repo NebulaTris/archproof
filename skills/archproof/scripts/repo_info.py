@@ -2,6 +2,8 @@
 
 Usage: python3 repo_info.py <repo-dir>
 
+Maps are kept in $ARCHPROOF_HOME/maps (default ~/.archproof/maps).
+
 Fields: name, path, branch, linkBranch, commit, sourceBase, sourceStyle, mapPath,
 mapExists, mappedCommit, htmlPath. sourceBase points at linkBranch: the current
 branch when it is long-lived, else the remote's default branch. It is empty when the remote is not on GitHub, GitLab or
@@ -9,13 +11,20 @@ Bitbucket; the chart then links to local files instead.
 """
 import hashlib
 import json
+import os
 import pathlib
 import re
 import subprocess
 import sys
 
 
-MAPS = pathlib.Path.home() / ".archproof" / "maps"
+def archproof_home():
+    """Where maps and brands live: $ARCHPROOF_HOME, else ~/.archproof (sandboxes point it at a writable folder)."""
+    env = os.environ.get("ARCHPROOF_HOME", "").strip()
+    return pathlib.Path(env).expanduser() if env else pathlib.Path.home() / ".archproof"
+
+
+MAPS = archproof_home() / "maps"
 
 
 def git(repo, *args):

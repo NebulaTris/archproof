@@ -3,11 +3,15 @@
 Usage: python3 doctor.py
 
 Checks python (3.8+), git, a Chromium-family browser for the layout steps, the optional
-diagrams package (provider logos) and Graphviz (rendering the Diagrams export), and that
-~/.archproof/maps is writable; lists every agent skills folder that holds a copy of the skill.
+diagrams package (required; setup.py installs it) and Graphviz (rendering the Diagrams export), git worktree
+(pr.py, drift.py --base), the languages the scaffold reads (Python, JavaScript/TypeScript, Go,
+Java, Kotlin, Rust; no toolchains needed), that every script is present, and that
+$ARCHPROOF_HOME/maps (default ~/.archproof/maps) is writable; lists every agent skills folder
+that holds a copy of the skill.
 Exit code 0 when everything needed is there (a missing browser is only a warning).
 """
 import os
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -40,15 +44,41 @@ def main():
     except Exception:  # noqa: BLE001
         br = None
     print(f"{'✓' if br else '!'} browser {br or 'not found: maps still build, layout checks are skipped (set ARCHPROOF_BROWSER)'}")
+    import deps
     try:
         import cloud
         dg = cloud.diagrams_installed()
     except Exception:  # noqa: BLE001
         dg = False
     dot = shutil.which("dot")
-    print(f"{'✓' if dg else '·'} diagrams {'installed: cloud boxes show provider logos' if dg else 'not installed (optional): pip install diagrams for provider logos'}")
+    print(f"{'✓' if dg else '✗'} diagrams {'installed: cloud boxes show provider logos, the Diagrams export runs' if dg else 'not installed (required): run python3 setup.py once (installs it into ' + deps.PYLIB + ')'}")
+    ok &= dg
     print(f"{'✓' if dot else '·'} graphviz {dot or 'not found (optional): needed only to render the Diagrams export'}")
-    maps = Path.home() / ".archproof" / "maps"
+    gv = shutil.which("git") and os.popen("git --version").read().strip()
+    m = re.search(r"(\d+)\.(\d+)", gv or "")
+    wt = bool(m) and (int(m.group(1)), int(m.group(2))) >= (2, 17)
+    print(f"{'✓' if wt else '!'} git worktree {'available: pr.py and drift.py --base can check out a second commit' if wt else 'needs git 2.17+ (pr.py and drift.py --base)'}")
+    langs = {".py": "Python", ".js": "JavaScript", ".ts": "TypeScript", ".go": "Go", ".java": "Java", ".kt": "Kotlin", ".rs": "Rust"}
+    try:
+        from readers import registry
+        have = set(registry.READERS)
+    except Exception as e:  # noqa: BLE001 - a broken install must show here, not as a scaffold traceback
+        print(f"✗ language readers cannot load ({type(e).__name__}: {e}): reinstall the skill; scripts/readers/ must be complete")
+        have = set()
+        ok = False
+    print("✓ scaffold languages: " + ", ".join(n for e, n in langs.items() if e in have)
+          + " (read as text: no JDK, Kotlin or Rust toolchain needed)")
+    missing = [n for e, n in langs.items() if e not in have]
+    if missing:
+        print(f"· not scaffolded yet: {', '.join(missing)} (write those parts by hand from references/schema.md)")
+    scripts = ["repo_info", "scaffold", "validate", "coverage", "claims", "diagnose", "optimize_layout", "build", "check_layout",
+               "finalize", "export", "drift", "pr", "import_diagram", "brand", "cloud"]
+    gone = [s for s in scripts if not (HERE / f"{s}.py").is_file()]
+    print(f"{'✗' if gone else '✓'} scripts " + (f"missing: {', '.join(gone)}" if gone else "all present: " + ", ".join(scripts)))
+    ok &= not gone
+    home = os.environ.get("ARCHPROOF_HOME", "").strip()
+    print(f"  ARCHPROOF_HOME {'= ' + home if home else 'not set: maps and brands live in ~/.archproof'}")
+    maps = (Path(home).expanduser() if home else Path.home() / ".archproof") / "maps"
     try:
         maps.mkdir(parents=True, exist_ok=True)
         t = maps / ".write-test"

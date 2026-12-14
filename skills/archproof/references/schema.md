@@ -118,3 +118,73 @@ The renderer wraps or cuts text that doesn't fit; the full text still shows in t
 - `lines` is `"42"` or `"42-88"`, 1-based and inclusive, from the first decorator or annotation line to the end of the body.
 - `parent` is the level 3 view that owns the function's code, even when other views also link to it.
 - `calledBy` / `calls` list the real callers and callees. Name them `Class.method()` or `function()`: the validator warns if a callee's name is not in this function's lines, or if a linked caller's lines never mention this function. When the call doesn't name the function (PyTorch's `model(x)` runs `forward`, `obj()` runs `__call__`, a decorator or callback), add `match` with the call-site text exactly as written, e.g. `{ "label": "GPT.forward()", "match": "model(X, Y)" }`; the validator then checks that text instead of the name. Give `opens` to those that have a view; the rest stay plain labels.
+
+## ERD view (data model)
+
+```json
+{ "type": "erd", "level": 3, "title": "Order data", "subtitle": "JPA entities", "parent": "comp",
+  "entities": [ { "id": "order", "label": "Order", "table": "orders", "file": "src/main/java/x/Order.java", "lines": "12-60",
+                  "fields": [ { "name": "id", "type": "Long", "pk": true },
+                              { "name": "customer_id", "type": "Long", "fk": "customer" },
+                              { "name": "status", "type": "OrderStatus", "nullable": false } ] } ],
+  "relations": [ { "from": "order", "to": "customer", "card": "n-1", "label": "placed by",
+                   "evidence": { "file": "src/main/java/x/Order.java", "lines": "30", "match": "@ManyToOne" } } ] }
+```
+
+- Entity: `id`, `label` required; `table`, `file`, `lines`, `fields` optional. With `file`, the validator checks `label` or `table` appears inside `lines` (`erd-entity-not-in-range`); without it, it warns `erd-entity-unlocated`.
+- Field: `name` required; `type`, `pk`, `fk` (an entity id in this view, else `erd-fk-unknown`), `nullable` optional.
+- Relation: `from`, `to` (entity ids), `card` (`1-1`, `1-n`, `n-1`, `n-n`, from side first) and `evidence` are required. Missing evidence, or a `match` not inside its lines, is `erd-relation-unproven`.
+- Sources: JPA/Hibernate and Kotlin JPA annotations, SQLAlchemy/Django models, Diesel `table!`, Prisma, SQL migrations (`CREATE TABLE`, `REFERENCES`).
+
+## Lifecycle view (states)
+
+```json
+{ "type": "lifecycle", "level": 3, "title": "Order status", "parent": "comp",
+  "file": "src/main/java/x/OrderStatus.java", "lines": "3-9",
+  "states": [ { "id": "new", "label": "NEW", "initial": true }, { "id": "paid", "label": "PAID" }, { "id": "done", "label": "SHIPPED", "final": true } ],
+  "transitions": [ { "from": "new", "to": "paid", "label": "pay()",
+                     "evidence": { "file": "src/main/java/x/Order.java", "lines": "44", "match": "setStatus(OrderStatus.PAID)" } } ] }
+```
+
+`file`/`lines` point at the enum (or constants) that names the states; every state `label` must be written there (`state-not-in-range`). Each transition needs `evidence` of the assignment or call that moves the object (`transition-unproven`). Mark one state `initial` (else `lifecycle-no-initial`, a warning).
+
+## Timeline view (from git)
+
+```json
+{ "type": "timeline", "level": 2, "title": "How it grew", "parent": "system",
+  "events": [ { "commit": "<full sha>", "date": "2026-03-01", "label": "Add search index", "node": "comp:search" } ] }
+```
+
+Each `commit` must exist (`timeline-commit-unknown`) and be an ancestor of `repo.commit` (`timeline-commit-not-ancestor`); `date` is its author date as `git show -s --format=%ad --date=short <sha>` prints it (`timeline-date-format`, `timeline-date-mismatch`). Use full shas (`timeline-commit-short` warns). `node` (optional) is `viewId:nodeId` of a box, entity or state (`timeline-node-unknown`). List events oldest first.
+
+## Diagnosis (written by `scripts/diagnose.py --write`)
+
+```json
+"diagnosis": { "commit": "<sha>",
+  "rules": { "layers": [["controller", "service", "repository"]], "forbid": [["controller", "repository"]],
+             "godLines": 800, "godDefs": 40, "hubMin": 5 },
+  "allow": [ "c-order/order,orderline", { "code": "diagnose-hub", "where": "comp/api" } ],
+  "findings": [ { "id": "cycle-1", "rule": "cycle", "severity": "error", "view": "comp", "nodes": ["a", "b"],
+                  "message": "a → b → a import cycle", "evidence": [ { "file": "a.py", "lines": "3", "match": "import b" } ] } ] }
+```
+
+- `rules` is the part you write: `layers` (ordered lists; each part may depend only on parts in the same or a later layer), `forbid` (`[from, to]` pairs) and optional thresholds. Patterns match a box's group id or label, or its id, label or file, as case-insensitive globs.
+- `allow` (optional, you write it; kept by `--write`) skips findings you accept on purpose: a finding's `where` (`<view>/<node ids joined by commas>`, as diagnose.py prints it), or `{code, where}` to skip only that rule there (`code` is `diagnose-cycle` or just `cycle`).
+- A cycle is an `import cycle` when every link in it is an import line, else a `reference cycle`; the message names every part in the loop. A two-class cycle inside one package (a JPA `Order` ↔ `OrderLine` pair) is a `warning`, not an `error`.
+- `findings` are written by the script. `rule` is `cycle`, `hub`, `god-file`, `layer` or `orphan`; `severity` is `error`, `warning` or `info`; `nodes` are ids in `view`; `evidence` items need `file` and `lines`, and `match` when given must be inside them (god-file evidence has no `match`).
+- The validator checks the shape (`diagnosis-format`, including the shape of `allow`, `diagnosis-rule-unknown`, `diagnosis-severity`, `diagnosis-duplicate`, `diagnosis-node-unknown`) and warns `diagnosis-stale` when `commit` is not `repo.commit`.
+
+## PR change marks (written by `scripts/pr.py`)
+
+```json
+"pr": { "base": "<sha>", "head": "<sha>", "title": "Add audit log", "views": ["pr-comp"],
+        "counts": { "added": 3, "modified": 2, "removed": 1 } }
+```
+
+- Nodes and edges (and ERD entities and relations, lifecycle states and transitions) may carry `"change": "added" | "modified" | "removed" | "unchanged"` (`change-unknown` otherwise; marks with no `pr` block warn `change-without-pr`).
+- `views` lists the `pr-<view>` maps pr.py wrote: the changes plus one hop of unchanged context. `counts` is the number of nodes and edges with each mark across those views (`pr-counts-mismatch`).
+- `repo.commit` is the head (`pr-head-mismatch` otherwise). Items marked `removed` are ghosts of the base: their `file`, `lines` and `evidence` are checked at `pr.base`, not at the head. `pr-commit-unknown` when either commit is missing from the checkout.
+
+## Diagnostics (validator, coverage, diagnose, finalize)
+
+With `--json`, every problem is `{"code", "severity", "where", "msg", "fix", "fixes": [...], "evidence": {...}}`. `fix` is the main repair (the same text as the human `fix:` line); `fixes` starts with it and adds concrete alternatives, such as the line where a match or name really is; `evidence` names the file, lines and text that were checked. `finalize.py` adds `gate` and collects them all in its receipt.

@@ -15,6 +15,14 @@ You are given: the repository checkout path, the commit, the model path, a claim
 
 Connections deserve the most care: the caller and callee must be the right way round, and the call must happen on the normal path, not only in tests or dead code. For flow steps, check the order of events too.
 
+Other claim kinds (by id prefix):
+
+- `entity:` / `rel:` (ERD): the class, model or `CREATE TABLE` really declares those fields and keys; a relation's cardinality matches the code (`@ManyToOne` on Order means many orders to one customer, `n-1`), and the direction is from the side that holds the reference. A join table or a later migration that changes a column counts.
+- `states:` / `transition:` (lifecycle): the enum lists exactly those states; each transition's line really moves the object from that state to that one, not merely sets the value somewhere. Flag guards that make it conditional.
+- `event:` (timeline): `git show --stat <sha>` touches what the label says; the label is not a guess from the commit subject alone.
+- `finding:` (diagnosis): a cycle's edges all exist and close the loop; a layer break really crosses the stated layers; a god file's size is right. Say whether the finding matters in practice (a cycle through type-only imports often does not).
+- Change marks in a PR map (`change` on a box or line): `git diff <base> <head>` shows that box's files changing, and an added or removed line's evidence text appears only on one side.
+
 ## What the map is missing
 
 After the claims, list up to ten important things a newcomer would need that the map leaves out: an entry point, a data store, a background job, an external service, a major module. Give `path:line` for each and one line on why it matters.

@@ -6,7 +6,15 @@ When repo.commit is set, files are read as committed at that commit, so the
 result does not depend on uncommitted edits and is the same on any machine.
 Without it, the working tree is read and a warning says so.
 
-Each problem has a stable code, where it is, what is wrong and how to fix it.
+Each problem has a stable code, where it is, what is wrong and how to fix it. With --json every
+problem is an object {"code", "severity", "where", "msg", "fix", "fixes": [...], "evidence": {...}}:
+`fix` is the main repair, `fixes` lists it first and adds concrete alternatives (such as the line
+where a name or match really is), and `evidence` (when present) names the file, lines and text
+that were checked.
+
+Checks map and detail views, and the erd, lifecycle and timeline views; the optional top-level
+`diagnosis` (diagnose.py) and `pr` (pr.py) blocks; and `change` marks on nodes and edges. Items
+marked `change: "removed"` are checked against pr.base, since they no longer exist at the head.
 Exits 1 when there are errors; warnings mark maps likely to render poorly.
 """
 import json
@@ -23,6 +31,13 @@ DIAGRAMS = cloud.diagrams_installed()
 
 PALETTE = {"flow", "acc", "ko", "t1", "t2", "t3", "hi", "dim"}
 SHAPES = {"hub", "box", "actor", "store", "external", "class"}
+VIEW_TYPES = ("map", "detail", "erd", "lifecycle", "timeline")
+CARDS = {"1-1", "1-n", "n-1", "n-n"}
+CHANGES = {"added", "modified", "removed", "unchanged"}
+RULES = {"cycle", "hub", "god-file", "layer", "orphan"}
+SEVERITIES = {"error", "warning", "info"}
+SHA = re.compile(r"^[0-9a-f]{7,64}$")
+DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 LINES = re.compile(r"^\d+(-\d+)?$")
 IDENT = re.compile(r"[A-Za-z_$][\w$]*")
 # ids end up in the chart's HTML and its URL, so they are plain slugs
@@ -48,7 +63,9 @@ class Source:
         """True when path (ending in /) is a folder at this commit (or on disk)."""
         p = path.rstrip("/")
         if self.commit:
-            out = git(self.repo, "ls-tree", "-d", "--name-only", self.commit, f"{self.prefix}{p}")
+            # ls-tree resolves paths relative to the working directory (the mapped subfolder), so no prefix here;
+            # --full-tree would need it. git show (in lines()) is commit-rooted and does need the prefix.
+            out = git(self.repo, "ls-tree", "-d", "--name-only", self.commit, p)
             return bool(out and out.strip())
         return (self.repo / p).is_dir()
 
@@ -94,14 +111,24 @@ def main():
     model_path, repo = args
     errs, warn, info = [], [], []
 
-    def E(code, where, msg, fix):
-        errs.append({"code": code, "where": where, "msg": msg, "fix": fix})
+    def diag(severity, code, where, msg, fix, fixes=None, evidence=None):
+        d = {"code": code, "severity": severity, "where": where, "msg": msg, "fix": fix,
+             "fixes": [fix] + [f for f in (fixes or []) if f != fix]}
+        if evidence:
+            d["evidence"] = evidence
+        return d
 
-    def W(code, where, msg, fix):
-        warn.append({"code": code, "where": where, "msg": msg, "fix": fix})
+    def E(code, where, msg, fix, fixes=None, evidence=None):
+        errs.append(diag("error", code, where, msg, fix, fixes, evidence))
+
+    def W(code, where, msg, fix, fixes=None, evidence=None):
+        warn.append(diag("warning", code, where, msg, fix, fixes, evidence))
 
     try:
         m = json.load(open(model_path, encoding="utf-8"))
+    except OSError as e:
+        E("model-missing", "model", f"cannot open the model: {e}", "check the path; the model lives in $ARCHPROOF_HOME/maps (default ~/.archproof/maps), and repo_info.py <repo> prints its mapPath")
+        return report(errs, warn, info, {}, as_json)
     except ValueError as e:
         E("model-json", "model", f"not valid JSON: {e}", "fix the JSON syntax at the reported position")
         return report(errs, warn, info, {}, as_json)
@@ -141,61 +168,110 @@ def main():
                 dirty.add(p[len(prefix):])
     warned_dirty = set()
 
-    def check_file(where, f, lines, name=None, member_names=()):
-        at = f"at {commit[:10]}" if commit else "on disk"
+    # pr (pr.py): removed items are ghosts of the base commit, so their files are read there
+    pr = m.get("pr")
+    base_src = None
+    if pr is not None:
+        if not need(pr, ["base", "head"], "pr"):
+            pr = None
+        else:
+            for k in ("base", "head"):
+                sha = str(pr.get(k) or "")
+                if git(repo, "cat-file", "-e", f"{sha}^{{commit}}") is None:
+                    E("pr-commit-unknown", f"pr.{k}", f"{sha[:12]!r} is not a commit in {repo}",
+                      "fetch the PR's commits, or re-run pr.py with --base/--head shas from this checkout")
+                elif k == "base":
+                    base_src = Source(repo, sha)
+            head = (git(repo, "rev-parse", str(pr["head"])) or "").strip()
+            if commit and head and head != commit:
+                W("pr-head-mismatch", "pr.head", f"pr.head is {head[:10]} but repo.commit is {commit[:10]}",
+                  "set repo.commit to the PR's head commit (pr.py does), so added items are checked where they exist")
+
+    def removed(x):
+        return isinstance(x, dict) and x.get("change") == "removed"
+
+    def source_for(x):
+        """Removed (ghost) items are read at pr.base; everything else at repo.commit."""
+        return base_src if removed(x) and base_src is not None else src
+
+    def check_file(where, f, lines, name=None, member_names=(), source=None):
+        s = source or src
+        at = f"at {s.commit[:10]}" if s.commit else "on disk"
         if str(f).endswith("/"):
-            if not src.is_dir(f):
-                E("folder-missing", where, f"{f} is not a folder {at}", "use a folder path relative to the mapped folder, ending in /")
+            if not s.is_dir(f):
+                E("folder-missing", where, f"{f} is not a folder {at}", "use a folder path relative to the mapped folder, ending in /",
+                  evidence={"file": f})
             elif lines:
                 E("lines-format", where, "a folder cannot have lines", "drop lines, or point file at one file")
             return
-        body = src.lines(f)
+        body = s.lines(f)
         if body is None:
-            E("file-missing", where, f"{f} is not a file {at}", "use a path relative to the mapped folder that exists " + at)
+            E("file-missing", where, f"{f} is not a file {at}", "use a path relative to the mapped folder that exists " + at,
+              evidence={"file": f})
             return
-        if f in dirty and f not in warned_dirty:
+        if s is src and f in dirty and f not in warned_dirty:
             warned_dirty.add(f)
             W("file-uncommitted", where, f"{f} has uncommitted changes; ranges are checked against the commit",
               "commit the change or map from the committed version")
         if not lines:
             return
         if not LINES.match(str(lines)):
-            E("lines-format", where, f"lines must look like 42 or 42-88, got {lines!r}", "write lines as start-end, 1-based and inclusive")
+            E("lines-format", where, f"lines must look like 42 or 42-88, got {lines!r}", "write lines as start-end, 1-based and inclusive",
+              evidence={"file": f, "lines": str(lines)})
             return
         a, _, b = str(lines).partition("-")
         a, b = int(a), int(b or a)
         n = len(body)
         if not 1 <= a <= b <= n:
-            E("lines-out-of-range", where, f"lines {lines} but {f} has {n} lines {at}", "re-read the file and use the real range")
+            E("lines-out-of-range", where, f"lines {lines} but {f} has {n} lines {at}", "re-read the file and use the real range",
+              [f"end the range at line {n}, the file's last line"] if 1 <= a <= n else None, evidence={"file": f, "lines": str(lines)})
             return
         span = body[a - 1:b]
         if name and not word_in(span, name):
             hits = [i for i in word_in(body, name) if not a <= i <= b]
             hint = f"; {name} appears at line {', '.join(map(str, hits[:3]))}" if hits else f"; {name} does not appear in {f}"
             E("name-not-in-range", where, f"{name} is not inside lines {lines}{hint}",
-              f"re-read {f} and set lines to where {name} is defined, decorators included")
+              f"re-read {f} and set lines to where {name} is defined, decorators included",
+              [f"start lines at {h} (where {name} appears) and end them where its body ends" for h in hits[:3]],
+              evidence={"file": f, "lines": str(lines), "match": name})
         for mn in member_names:
             if not word_in(span, mn):
                 W("member-not-in-range", where, f"member {mn} is not inside lines {lines} of {f}",
-                  "widen the class range, fix the member name, or drop lines if the members are not contiguous")
+                  "widen the class range, fix the member name, or drop lines if the members are not contiguous",
+                  evidence={"file": f, "lines": str(lines), "match": mn})
 
-    def span_of(f, lines):
-        body = src.lines(f)
+    def span_of(f, lines, source=None):
+        body = (source or src).lines(f)
         if body is None or not lines or not LINES.match(str(lines)):
             return None
         a, _, b = str(lines).partition("-")
         a, b = int(a), int(b or a)
         return body[a - 1:b] if 1 <= a <= b <= len(body) else None
 
-    def check_evidence(where, ev):
-        """An edge's evidence names the file and lines where the call, import or query happens."""
-        if not need(ev, ["file", "lines", "match"], where + ".evidence"):
+    def located(f, text, source=None):
+        """Lines of f that hold text exactly, as repair hints."""
+        body = (source or src).lines(f) or []
+        return [i + 1 for i, l in enumerate(body) if text and text in l]
+
+    def check_proof(where, ev, code="evidence-not-in-range", source=None, need_match=True):
+        """Evidence {file, lines, match}: the file exists, the lines fit, and match is inside them."""
+        keys = ["file", "lines", "match"] if need_match else ["file", "lines"]
+        if not need(ev, keys, where + ".evidence"):
             return
-        check_file(where + ".evidence", ev["file"], ev["lines"])
-        span = span_of(ev["file"], ev["lines"])
-        if span is not None and not any(ev["match"] in l for l in span):
-            E("evidence-not-in-range", where + ".evidence", f"{ev['match']!r} is not inside lines {ev['lines']} of {ev['file']}",
-              "set match to text copied from the line that makes the call, import or query, and lines to where it sits")
+        check_file(where + ".evidence", ev["file"], ev["lines"], source=source)
+        if not ev.get("match"):
+            return
+        span = span_of(ev["file"], ev["lines"], source)
+        if span is not None and not any(str(ev["match"]) in l for l in span):
+            hits = located(ev["file"], str(ev["match"]), source)
+            E(code, where + ".evidence", f"{ev['match']!r} is not inside lines {ev['lines']} of {ev['file']}",
+              "set match to text copied from the line that makes the call, import or query, and lines to where it sits",
+              [f"set lines to {h} (the text is there)" for h in hits[:3]] or [f"the text is nowhere in {ev['file']}: copy it again from the code"],
+              evidence={"file": ev["file"], "lines": str(ev["lines"]), "match": ev["match"]})
+
+    def check_evidence(where, ev, source=None):
+        """An edge's evidence names the file and lines where the call, import or query happens."""
+        check_proof(where, ev, source=source)
 
     unproven = {}
     views = m["views"]
@@ -214,6 +290,10 @@ def main():
             id_ok(f"{vid}/node", n)
         for f in v.get("flows", []):
             id_ok(f"{vid}/flow", f)
+        for x in v.get("entities", []):
+            id_ok(f"{vid}/entity", x)
+        for x in v.get("states", []):
+            id_ok(f"{vid}/state", x)
     for s in m.get("streams", []):
         id_ok("stream", s)
     for l in legend:
@@ -223,6 +303,204 @@ def main():
             E("color-unknown", f"legend/{l.get('kind')}", f"color {l.get('color')!r} is not a palette name", "use one of " + ", ".join(sorted(PALETTE)))
     if m["root"] not in views:
         E("view-missing", "root", f"{m['root']!r} is not a view", "set root to the level 1 view id")
+
+    change_counts, changed_anywhere = {}, []
+
+    def check_change(where, x):
+        """`change` marks (pr.py): one of CHANGES, counted per view for pr.counts."""
+        if not isinstance(x, dict) or "change" not in x:
+            return
+        c = x["change"]
+        if c not in CHANGES:
+            E("change-unknown", where, f"change {c!r} is not one of {', '.join(sorted(CHANGES))}", "use added, modified, removed or unchanged")
+            return
+        changed_anywhere.append(where)
+        vid_ = where.split("/", 1)[0]
+        change_counts.setdefault(vid_, {}).setdefault(c, 0)
+        change_counts[vid_][c] += 1
+
+    def check_erd(vid, v):
+        """Entities sit where their class or table is declared; every relation is proven by a line."""
+        if not need(v, ["level", "title", "entities"], vid):
+            return
+        ents = {}
+        for en in v["entities"]:
+            if not need(en, ["id", "label"], f"{vid}/entity"):
+                continue
+            where = f"{vid}/entity/{en['id']}"
+            if en["id"] in ents:
+                E("entity-duplicate", where, "entity id used twice in this view", "give each entity a unique id")
+            ents[en["id"]] = en
+            check_change(where, en)
+            if not en.get("file"):
+                W("erd-entity-unlocated", where, "no file: the entity is not tied to the code",
+                  "add file and lines of the class, model or CREATE TABLE that declares it")
+                continue
+            check_file(where, en["file"], en.get("lines"), source=source_for(en))
+            s = source_for(en)
+            span = span_of(en["file"], en["lines"], s) if en.get("lines") else s.lines(en["file"])
+            names = [x for x in (en.get("label"), en.get("table")) if x]
+            if span is not None and not any(word_in(span, x) for x in names):
+                hits = sorted({h for x in names for h in word_in(s.lines(en["file"]) or [], x)})
+                E("erd-entity-not-in-range", where, f"neither label {en.get('label')!r} nor table {en.get('table')!r} is inside lines {en.get('lines')} of {en['file']}",
+                  "set lines to the class, model or CREATE TABLE that declares the entity, or fix label/table to the name written there",
+                  [f"start lines at {h} (the name is there)" for h in hits[:3]],
+                  evidence={"file": en["file"], "lines": str(en.get("lines") or ""), "match": " | ".join(names)})
+            for fd in en.get("fields", []):
+                need(fd, ["name"], f"{where}/field")
+        for eid, en in ents.items():
+            for fd in en.get("fields", []):
+                if isinstance(fd, dict) and fd.get("fk") and fd["fk"] not in ents:
+                    E("erd-fk-unknown", f"{vid}/entity/{eid}/{fd.get('name')}", f"fk {fd['fk']!r} is not an entity in this view",
+                      "set fk to the id of the entity it references, or add that entity", [f"use one of: {', '.join(sorted(ents))}"])
+        for i, r in enumerate(v.get("relations", [])):
+            where = f"{vid}/relation/{i}"
+            if not need(r, ["from", "to", "card"], where):
+                continue
+            check_change(where, r)
+            if r["from"] not in ents or r["to"] not in ents:
+                E("erd-relation-dangling", where, f"{r['from']}->{r['to']} points at a missing entity", "use entity ids from this view")
+            if r["card"] not in CARDS:
+                E("erd-card", where, f"card {r['card']!r}", "use one of " + ", ".join(sorted(CARDS)) + " (from side first: n-1 = many from, one to)")
+            ev = r.get("evidence")
+            if ev is None:
+                E("erd-relation-unproven", where, f"{r['from']}->{r['to']} has no evidence",
+                  "add evidence {file, lines, match}: the @ManyToOne / ForeignKey / REFERENCES line that makes it true, or drop the relation")
+            else:
+                check_proof(where, ev, code="erd-relation-unproven", source=source_for(r))
+
+    def check_lifecycle(vid, v):
+        """Every state is named in the enum's lines; every transition is proven by the line that makes it."""
+        if not need(v, ["level", "title", "file", "lines", "states"], vid):
+            return
+        check_file(vid, v["file"], v["lines"])
+        span = span_of(v["file"], v["lines"])
+        states = {}
+        for st in v["states"]:
+            if not need(st, ["id", "label"], f"{vid}/state"):
+                continue
+            where = f"{vid}/state/{st['id']}"
+            if st["id"] in states:
+                E("state-duplicate", where, "state id used twice in this view", "give each state a unique id")
+            states[st["id"]] = st
+            check_change(where, st)
+            if span is not None and not removed(st) and not word_in(span, st["label"]):
+                E("state-not-in-range", where, f"{st['label']!r} is not inside lines {v['lines']} of {v['file']}",
+                  "set label to the enum constant exactly as written, or widen the view's lines to the whole enum",
+                  [f"the name is at line {h}" for h in word_in(src.lines(v["file"]) or [], st["label"])[:3]],
+                  evidence={"file": v["file"], "lines": str(v["lines"]), "match": st["label"]})
+        if states and not any(s.get("initial") for s in states.values()):
+            W("lifecycle-no-initial", vid, "no state is marked initial", "mark the state new objects start in with \"initial\": true")
+        for i, t in enumerate(v.get("transitions", [])):
+            where = f"{vid}/transition/{i}"
+            if not need(t, ["from", "to"], where):
+                continue
+            check_change(where, t)
+            if t["from"] not in states or t["to"] not in states:
+                E("transition-dangling", where, f"{t['from']}->{t['to']} points at a missing state", "use state ids from this view")
+            ev = t.get("evidence")
+            if ev is None:
+                E("transition-unproven", where, f"{t['from']}->{t['to']} has no evidence",
+                  "add evidence {file, lines, match}: the assignment or call that moves the object into the new state, or drop it")
+            else:
+                check_proof(where, ev, code="transition-unproven", source=source_for(t))
+
+    def node_ref(ref):
+        """`viewId:nodeId` (either may itself contain ':'): True when it names a box, entity or state."""
+        parts = str(ref).split(":")
+        for k in range(1, len(parts)):
+            tv = views.get(":".join(parts[:k]))
+            if isinstance(tv, dict) and ":".join(parts[k:]) in {x.get("id") for key in ("nodes", "entities", "states") for x in tv.get(key, [])}:
+                return True
+        return False
+
+    def check_timeline(vid, v):
+        """Each event is a real commit, an ancestor of the mapped commit, with its author date."""
+        if not need(v, ["level", "title", "events"], vid):
+            return
+        tip = commit or (git(repo, "rev-parse", "HEAD") or "").strip()
+        dates = []
+        for k, ev in enumerate(v["events"]):
+            where = f"{vid}/event/{k}"
+            if not need(ev, ["commit", "date", "label"], where):
+                continue
+            sha = str(ev["commit"]).strip().lower()
+            if not SHA.match(sha):
+                E("timeline-commit-format", where, f"commit {ev['commit']!r} is not a sha", "use the full sha from git log --format=%H")
+                continue
+            if git(repo, "cat-file", "-e", f"{sha}^{{commit}}") is None:
+                E("timeline-commit-unknown", where, f"{sha[:12]} is not a commit in {repo}", "pick commits from git log of this checkout")
+                continue
+            full = (git(repo, "rev-parse", sha) or "").strip()
+            if len(sha) < 40:
+                W("timeline-commit-short", where, f"commit {sha} is abbreviated", f"use the full sha {full}", [f"set commit to {full}"])
+            if tip and git(repo, "merge-base", "--is-ancestor", full, tip) is None:
+                E("timeline-commit-not-ancestor", where, f"{sha[:10]} is not an ancestor of the mapped commit {tip[:10]}",
+                  "use commits from the mapped commit's own history (git log <repo.commit>)")
+            actual = (git(repo, "show", "-s", "--format=%ad", "--date=short", full) or "").strip()
+            if not DATE.match(str(ev["date"])):
+                E("timeline-date-format", where, f"date {ev['date']!r} is not YYYY-MM-DD", f"set date to {actual}", [f"set date to {actual}"])
+            elif actual and ev["date"] != actual:
+                E("timeline-date-mismatch", where, f"date {ev['date']} but {sha[:10]} was authored {actual}",
+                  f"set date to {actual} (git show -s --format=%ad --date=short)", [f"set date to {actual}"],
+                  evidence={"commit": full, "date": actual})
+            if ev.get("node") and not node_ref(ev["node"]):
+                E("timeline-node-unknown", where, f"node {ev['node']!r} is not viewId:nodeId of an existing box", "use viewId:nodeId, e.g. comp:search, or drop node")
+            dates.append(str(ev["date"]))
+        if dates != sorted(dates):
+            W("timeline-order", vid, "events are not in date order", "list events oldest first")
+
+    def check_diagnosis(d):
+        """The diagnosis block (diagnose.py): known rules and severities, real boxes, evidence that holds."""
+        if d is None:
+            return
+        if not isinstance(d, dict) or not isinstance(d.get("findings", []), list):
+            E("diagnosis-format", "diagnosis", "diagnosis must be an object with a findings list", "re-run diagnose.py --write")
+            return
+        rules = d.get("rules", {})
+        if not isinstance(rules, dict):
+            E("diagnosis-format", "diagnosis.rules", "rules must be an object", "e.g. {\"layers\": [[\"api\", \"service\", \"store\"]], \"forbid\": [[\"api\", \"store\"]]}")
+        else:
+            lay = rules.get("layers", [])
+            if not (isinstance(lay, list) and all(isinstance(x, list) and all(isinstance(y, str) for y in x) for x in lay)):
+                E("diagnosis-format", "diagnosis.rules.layers", "layers must be a list of ordered lists of group ids or label globs",
+                  "e.g. [[\"controller\", \"service\", \"repository\"]]: each may depend only on those after it")
+            fb = rules.get("forbid", [])
+            if not (isinstance(fb, list) and all(isinstance(x, list) and len(x) == 2 and all(isinstance(y, str) for y in x) for x in fb)):
+                E("diagnosis-format", "diagnosis.rules.forbid", "forbid must be a list of [from, to] pairs", "e.g. [[\"controller\", \"repository\"]]")
+            for k in ("godLines", "godDefs", "hubMin"):
+                if k in rules and not (isinstance(rules[k], (int, float)) and rules[k] > 0):
+                    E("diagnosis-format", f"diagnosis.rules.{k}", f"{k} must be a positive number", f"drop {k} to use the default")
+        allow = d.get("allow", [])
+        if not (isinstance(allow, list) and all(isinstance(x, str) or isinstance(x, dict) and isinstance(x.get("where"), str)
+                                                and isinstance(x.get("code", ""), str) for x in allow)):
+            E("diagnosis-format", "diagnosis.allow", "allow must be a list of finding `where` strings or {code, where} objects",
+              "e.g. [\"c-order/order,orderline\"] or [{\"code\": \"diagnose-cycle\", \"where\": \"comp/a,b\"}]")
+        if d.get("commit") and commit and d["commit"] != commit:
+            W("diagnosis-stale", "diagnosis.commit", f"diagnosis was made at {str(d['commit'])[:10]}, the map is at {commit[:10]}",
+              "re-run diagnose.py <mapPath> <repo> --write")
+        seen = set()
+        for k, f in enumerate(d.get("findings", [])):
+            where = f"diagnosis/{f.get('id', k) if isinstance(f, dict) else k}"
+            if not need(f, ["id", "rule", "severity", "message"], where):
+                continue
+            if f["id"] in seen:
+                E("diagnosis-duplicate", where, "finding id used twice", "give each finding a unique id")
+            seen.add(f["id"])
+            if f["rule"] not in RULES:
+                E("diagnosis-rule-unknown", where, f"rule {f['rule']!r}", "use one of " + ", ".join(sorted(RULES)))
+            if f["severity"] not in SEVERITIES:
+                E("diagnosis-severity", where, f"severity {f['severity']!r}", "use error, warning or info")
+            fv = views.get(f.get("view")) if f.get("view") is not None else None
+            if f.get("view") is not None and not isinstance(fv, dict):
+                E("view-missing", where + ".view", f"{f['view']!r} is not a view", "point view at the map the finding is about")
+            elif isinstance(fv, dict):
+                ids = {x.get("id") for key in ("nodes", "entities", "states") for x in fv.get(key, [])}
+                bad = [n for n in f.get("nodes", []) if n not in ids]
+                if bad:
+                    E("diagnosis-node-unknown", where, f"{', '.join(map(str, bad))} not in view {f['view']}", "use node ids from that view, or re-run diagnose.py --write")
+            for j, ev in enumerate(f.get("evidence", [])):
+                check_proof(f"{where}/evidence/{j}", ev, need_match=False)
 
     # streams: named channels through a shared box, each tied to where its name is configured
     streams, stream_kinds, used_streams = {}, {}, set()
@@ -292,9 +570,10 @@ def main():
                         linked.add(mem["opens"])
                         if mem["opens"] not in views:
                             E("view-missing", f"{where}/{mem.get('name')}.opens", f"{mem['opens']!r} is not a view", "add the view or remove opens")
+                check_change(where, n)
                 if n.get("file"):
                     members = [ident_of(mm.get("name", "")) for mm in n.get("members", [])] if n["shape"] == "class" else []
-                    check_file(where, n["file"], n.get("lines"), member_names=[x for x in members if x])
+                    check_file(where, n["file"], n.get("lines"), member_names=[x for x in members if x], source=source_for(n))
                 if n["shape"] == "class":
                     limits = {"label": 24}
                     for mem in n.get("members", []):
@@ -326,9 +605,10 @@ def main():
                     E("kind-unknown", where, f"kind {e.get('kind')!r} is not in the legend", "add it to legend or use an existing kind")
                 if len(e.get("label", "")) > 40:
                     W("text-long", where, f"label {e['label']!r} is long; it will wrap into a tall block", "shorten the edge label to 40 characters or fewer")
+                check_change(where, e)
                 ev = e.get("evidence")
                 if ev is not None:
-                    check_evidence(where, ev)
+                    check_evidence(where, ev, source=source_for(e))
                 elif e.get("from") in nids and e.get("to") in nids and v.get("level", 1) >= 2 \
                         and all(nids[x].get("shape") in ("box", "class", "hub") for x in (e["from"], e["to"])):
                     unproven.setdefault(vid, []).append(i)
@@ -394,14 +674,38 @@ def main():
                     if cb is not None and not (any(ref['match'] in l for l in cb) if ref.get('match') else word_in(cb, me)):
                         W("caller-does-not-call", f"{vid}/calledBy/{ref.get('label')}", f"{ref.get('opens')} never mentions {me}",
                           "remove this caller or fix the link; a caller must call the function in its own body")
+        elif v.get("type") == "erd":
+            check_erd(vid, v)
+        elif v.get("type") == "lifecycle":
+            check_lifecycle(vid, v)
+        elif v.get("type") == "timeline":
+            check_timeline(vid, v)
         else:
-            E("view-type", vid, "type must be map or detail", "set type")
+            E("view-type", vid, "type must be " + ", ".join(VIEW_TYPES[:-1]) + " or " + VIEW_TYPES[-1], "set type")
 
     for sid in streams:
         if sid not in used_streams:
             W("stream-unused", f"stream/{sid}", "no edge is tagged with this stream", "tag its edges or remove the stream")
         elif len(stream_kinds.get(sid, set())) > 1:
             W("stream-kinds", f"stream/{sid}", f"its edges use kinds {', '.join(sorted(map(str, stream_kinds[sid])))}", "give a stream's edges one kind, so it keeps one colour")
+
+    check_diagnosis(m.get("diagnosis"))
+    if pr is not None:
+        pviews = pr.get("views") or [k for k, v in views.items() if v.get("type") == "map"]
+        for pv in pviews:
+            if pv not in views:
+                E("view-missing", "pr.views", f"{pv!r} is not a view", "list the PR views pr.py wrote, or drop pr.views")
+        counts = pr.get("counts")
+        if counts is not None:
+            want = {c: sum(change_counts.get(pv, {}).get(c, 0) for pv in pviews) for c in ("added", "modified", "removed")}
+            if not isinstance(counts, dict) or any(not isinstance(counts.get(c, 0), int) for c in want):
+                E("pr-format", "pr.counts", "counts must be {\"added\": n, \"modified\": n, \"removed\": n}", "write whole numbers, or re-run pr.py")
+            elif {c: counts.get(c, 0) for c in want} != want:
+                W("pr-counts-mismatch", "pr.counts", f"counts say {counts} but the PR views mark {want}",
+                  "set counts to the number of nodes and edges marked with each change in pr.views", [f"set counts to {json.dumps(want)}"])
+    elif changed_anywhere:
+        W("change-without-pr", changed_anywhere[0], f"{len(changed_anywhere)} item(s) carry change marks but the model has no pr block",
+          "add pr {base, head} (pr.py writes it), or drop the change marks")
 
     b = m.get("brand")
     if b is not None:
@@ -421,7 +725,7 @@ def main():
         if not isinstance(tv, dict):
             E("view-missing", where, f"{t['view']!r} is not a view", "point the stop at an existing view")
             continue
-        if t.get("node") and t["node"] not in {n.get("id") for n in tv.get("nodes", [])}:
+        if t.get("node") and t["node"] not in {n.get("id") for key in ("nodes", "entities", "states") for n in tv.get(key, [])}:
             E("tour-node", where, f"{t['node']!r} is not a box in {t['view']}", "use a node id from that view")
         if t.get("flow") and t["flow"] not in {f.get("id") for f in tv.get("flows", [])}:
             E("tour-flow", where, f"{t['flow']!r} is not a flow in {t['view']}", "use a flow id from that view")

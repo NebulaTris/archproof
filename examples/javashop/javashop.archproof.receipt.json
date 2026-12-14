@@ -1,0 +1,116 @@
+{
+ "tool": "archproof",
+ "version": "2.0.0",
+ "repo": "javashop",
+ "repo_path": ".",
+ "commit": "cdd7011964d115a77c709759c6ad0fc6fe5c50f1",
+ "model": "javashop.archproof.json",
+ "html": "javashop.archproof.html",
+ "model_sha256": "d0562887f4fa0473c4d5cbd949958e4a0ca65f792be8a09e016195e489c3bf5e",
+ "html_sha256": "24cacc8f05eacef22de3a283b006178453b43494baec6b610a0940597fc30931",
+ "generated": "2026-12-13T17:42:36Z",
+ "gates": {
+  "validate": "passed",
+  "coverage": "advisory",
+  "diagnose": "advisory",
+  "build": "passed",
+  "layout": "passed"
+ },
+ "claims": "not_run",
+ "visual_review": "not_requested",
+ "errors": 0,
+ "warnings": 5,
+ "diagnostics": [
+  {
+   "code": "diagnose-cycle",
+   "severity": "warning",
+   "where": "comp/order,events",
+   "msg": "order/ → events/ → order/ reference cycle",
+   "fix": "break the cycle: move what both sides share into its own module, or invert one dependency (pass it in instead of importing it)",
+   "fixes": [
+    "break the cycle: move what both sides share into its own module, or invert one dependency (pass it in instead of importing it)",
+    "drop or invert order/ → events/ (src/main/java/com/acme/shop/order/OrderService.java:37)",
+    "drop or invert events/ → order/ (src/main/java/com/acme/shop/events/OrderEventPublisher.java:3)"
+   ],
+   "id": "cycle-1",
+   "evidence": {
+    "file": "src/main/java/com/acme/shop/order/OrderService.java",
+    "lines": "37",
+    "match": "events.orderPlaced(saved);"
+   },
+   "gate": "diagnose"
+  },
+  {
+   "code": "diagnose-layer",
+   "severity": "warning",
+   "where": "comp/notify,events",
+   "msg": "notify/ → events/: notify → events is forbidden",
+   "fix": "route the call through the layer in between, or move the code into the layer it belongs to",
+   "fixes": [
+    "route the call through the layer in between, or move the code into the layer it belongs to",
+    "remove or reroute the dependency at src/main/kotlin/com/acme/shop/notify/NotificationService.kt:4"
+   ],
+   "id": "layer-1",
+   "evidence": {
+    "file": "src/main/kotlin/com/acme/shop/notify/NotificationService.kt",
+    "lines": "4",
+    "match": "import com.acme.shop.events.OrderEventPublisher"
+   },
+   "gate": "diagnose"
+  },
+  {
+   "code": "diagnose-hub",
+   "severity": "warning",
+   "where": "c-notify/notificationservice-0",
+   "msg": "NotificationService has fan-out 6 (threshold 5.1: max(5, mean 1.0 + 2σ 2.1))",
+   "fix": "split it by responsibility, or keep it on purpose as a facade and say so in its summary",
+   "fixes": [
+    "split it by responsibility, or keep it on purpose as a facade and say so in its summary"
+   ],
+   "id": "hub-1",
+   "evidence": {
+    "file": "src/main/kotlin/com/acme/shop/notify/NotificationService.kt",
+    "lines": "23",
+    "match": "val event = OrderEvent.parse(key, payload) ?: return"
+   },
+   "gate": "diagnose"
+  },
+  {
+   "code": "diagnose-cycle",
+   "severity": "warning",
+   "where": "c-order/order-1,orderline-2",
+   "msg": "Order → OrderLine → Order reference cycle",
+   "fix": "break the cycle: move what both sides share into its own module, or invert one dependency (pass it in instead of importing it)",
+   "fixes": [
+    "break the cycle: move what both sides share into its own module, or invert one dependency (pass it in instead of importing it)",
+    "drop or invert Order → OrderLine (src/main/java/com/acme/shop/order/Order.java:55)",
+    "drop or invert OrderLine → Order (src/main/java/com/acme/shop/order/OrderLine.java:25)",
+    "if they are one aggregate on purpose, add \"c-order/order-1,orderline-2\" to diagnosis.allow"
+   ],
+   "id": "cycle-2",
+   "evidence": {
+    "file": "src/main/java/com/acme/shop/order/Order.java",
+    "lines": "55",
+    "match": "OrderLine line = new OrderLine(this, sku, quantity, unitPrice);"
+   },
+   "gate": "diagnose"
+  },
+  {
+   "code": "diagnose-hub",
+   "severity": "warning",
+   "where": "c-order/orderservice-0",
+   "msg": "OrderService has fan-out 5 (threshold 5.0: max(5, mean 1.2 + 2σ 1.6))",
+   "fix": "split it by responsibility, or keep it on purpose as a facade and say so in its summary",
+   "fixes": [
+    "split it by responsibility, or keep it on purpose as a facade and say so in its summary"
+   ],
+   "id": "hub-2",
+   "evidence": {
+    "file": "src/main/java/com/acme/shop/order/OrderService.java",
+    "lines": "34",
+    "match": "order.addLine(l.sku(), l.quantity(), l.unitPrice());"
+   },
+   "gate": "diagnose"
+  }
+ ]
+}

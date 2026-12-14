@@ -7,4 +7,4 @@ MIT licensed. Not meant for production.
 - `photoshare.archproof.html`: the map (open it in a browser).
 - `photoshare.archproof.json`: the model it was built from.
 - `photoshare_diagrams.py`: every level as [Diagrams](https://diagrams.mingrammer.com) code
-  (`pip install diagrams`, install Graphviz, then `python3 photoshare_diagrams.py`).
+  (run the skill's `setup.py` once, install Graphviz, then `python3 photoshare_diagrams.py`).

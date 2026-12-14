@@ -1,7 +1,7 @@
 {
   "name": "archproof",
-  "version": "1.0.0",
-  "description": "Maps any repo into one interactive HTML architecture map, every connection proven by code, with animated flows, seven diagram types, cloud provider icons and Diagrams-as-code export.",
+  "version": "2.0.0",
+  "description": "Architecture diagrams that can't lie: maps any repo into one interactive HTML map, system to function, with every connection proven by code. Reads Python, JS/TS, Java, Kotlin, Go and Rust; 14 diagram types including ERD, state lifecycles and git timeline; architecture diagnosis, PR change maps, drift between commits, a one-page brief; NebulaTris and Archify themes; PNG/SVG/Excalidraw/Mermaid/Figma/Diagrams-as-code export.",
   "author": {
     "name": "NebulaTris"
   },

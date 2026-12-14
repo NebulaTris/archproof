@@ -34,7 +34,7 @@ The validator rejects a name in the wrong format, and warns when the installed D
 
 ## Logos
 
-The skill ships no logo files. When the `diagrams` Python package is installed (`pip install diagrams`), `build.py`
+The skill ships no logo files. Once `setup.py` has installed the `diagrams` Python package (into `$ARCHPROOF_HOME/pylib`), `build.py`
 embeds the PNG that package ships for each icon, and the map draws it on a small light tile so every logo reads
 on every theme, including a team's own DESIGN.md brand. Without the package, the box keeps its plain glyph and
 shows the provider's name (AWS, GCP, AZURE, K8S) in its corner. Provider logos are trademarks of their owners
@@ -51,4 +51,4 @@ and are used here, as in Diagrams, to identify the services.
   (Python, JavaScript, Go…), or a plain one from their shape (users, storage, internet, server).
 - Every arrow between parts of the code is written with the file and line that prove it as a comment.
 - Icons sit on cards: light cards on a dark page, so dark logos stay visible; surface cards on a light page.
-- Rendering needs `pip install diagrams` and Graphviz (`brew install graphviz`, `apt install graphviz`).
+- Rendering needs the `diagrams` package (`setup.py` installs it) and Graphviz (`brew install graphviz`, `apt install graphviz`).

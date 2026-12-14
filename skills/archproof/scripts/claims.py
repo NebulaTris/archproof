@@ -3,7 +3,8 @@
 Usage: python3 claims.py <model.json> [--changed <older-model.json>] [--only id,id,...]
 
 Each line is `<id>\t<claim>`: a box and its summary, a connection and its evidence, a flow
-step, a function page's summary, steps, calls and callers. Ids are stable across runs, so
+step, a function page's summary, steps, calls and callers, an ERD entity and relation, a lifecycle's
+states and transitions, a timeline event and a diagnosis finding. Ids are stable across runs, so
 --changed lists only claims that are new or reworded since an older copy of the model, and
 --only picks claims by id. Hand the output to a fresh reader with references/verify.md.
 """
@@ -45,6 +46,33 @@ def claims(m):
                 out[f"fn:{vid}/calls/{r.get('label')}"] = f"{v.get('title')} calls {r.get('label')}"
             for r in v.get("calledBy", []):
                 out[f"fn:{vid}/calledBy/{r.get('label')}"] = f"{v.get('title')} is called by {r.get('label')}"
+        elif v.get("type") == "erd":
+            ents = {e.get("id"): e for e in v.get("entities", [])}
+            for e in v.get("entities", []):
+                loc = f" [{e['file']}{':' + e['lines'] if e.get('lines') else ''}]" if e.get("file") else ""
+                fields = ", ".join(f"{f.get('name')}: {f.get('type', '?')}" + (" PK" if f.get("pk") else "") + (f" FK->{f['fk']}" if f.get("fk") else "")
+                                   for f in e.get("fields", []))
+                out[f"entity:{vid}/{e.get('id')}"] = f"Entity {e.get('label')}" + (f" (table {e['table']})" if e.get("table") else "") + f"{loc}" + (f" with fields {fields}" if fields else "")
+            for r in v.get("relations", []):
+                ev = r.get("evidence") or {}
+                a, b = ents.get(r.get("from"), {}), ents.get(r.get("to"), {})
+                out[f"rel:{vid}/{r.get('from')}->{r.get('to')}"] = (f"{a.get('label', r.get('from'))} -> {b.get('label', r.get('to'))} ({r.get('card')}): {r.get('label', '')}"
+                                                                    + (f" Evidence: {ev.get('file')}:{ev.get('lines')} `{ev.get('match')}`" if ev else ""))
+        elif v.get("type") == "lifecycle":
+            sts = {s.get("id"): s for s in v.get("states", [])}
+            names = ", ".join(s.get("label", "") + (" (initial)" if s.get("initial") else "") + (" (final)" if s.get("final") else "") for s in v.get("states", []))
+            out[f"states:{vid}"] = f"{v.get('title')} [{v.get('file')}:{v.get('lines')}] has states {names}"
+            for t in v.get("transitions", []):
+                ev = t.get("evidence") or {}
+                a, b = sts.get(t.get("from"), {}), sts.get(t.get("to"), {})
+                out[f"transition:{vid}/{t.get('from')}->{t.get('to')}"] = (f"{a.get('label', t.get('from'))} -> {b.get('label', t.get('to'))}: {t.get('label', '')}"
+                                                                           + (f" Evidence: {ev.get('file')}:{ev.get('lines')} `{ev.get('match')}`" if ev else ""))
+        elif v.get("type") == "timeline":
+            for e in v.get("events", []):
+                out[f"event:{vid}/{str(e.get('commit'))[:12]}"] = f"Commit {str(e.get('commit'))[:12]} ({e.get('date')}): {e.get('label')}" + (f", touching {e['node']}" if e.get("node") else "")
+    for f in (m.get("diagnosis") or {}).get("findings", []):
+        evs = "; ".join(f"{e.get('file')}:{e.get('lines')}" + (f" `{e['match']}`" if e.get("match") else "") for e in f.get("evidence", []))
+        out[f"finding:{f.get('id')}"] = f"{f.get('severity')} {f.get('rule')} in {f.get('view')}: {f.get('message')}" + (f" Evidence: {evs}" if evs else "")
     for s in m.get("streams", []):
         out[f"stream:{s.get('id')}"] = f"Stream {s.get('label')} configured at {s.get('file')}:{s.get('lines')} as `{s.get('match')}`: {s.get('summary', '')}"
     return out

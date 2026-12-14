@@ -60,15 +60,16 @@ def main():
     used = {n["icon"] for v in model.get("views", {}).values() for n in v.get("nodes", []) if n.get("icon")}
     # the "Diagrams (icons)" view also draws language and shape icons for boxes without one
     from export import diagrams_node
-    defaults = {diagrams_node(n) for v in model.get("views", {}).values() if v.get("type") == "map" for n in v.get("nodes", [])}
+    defaults = {diagrams_node(n, model) for v in model.get("views", {}).values() if v.get("type") == "map" for n in v.get("nodes", [])}
     if used or defaults:
         data = cloud.icon_data(used | defaults)
         model = {**model, "iconData": data}
-        if not data and used:
-            print("build: no provider logos embedded (pip install diagrams to show them); plain glyphs instead")
+        logos = {i for i in used if i.split(".")[0] not in ("programming", "generic")}  # cloud and infra icons, not language glyphs
+        if not data and logos:
+            print("build: provider logos not embedded, plain glyphs instead (run setup.py once to install diagrams and get the real logos)")
         elif used - set(data):
             print("build: no Diagrams icon for " + ", ".join(sorted(used - set(data))))
-    blob = json.dumps(model, ensure_ascii=False).replace("</", "<\\/")
+    blob = json.dumps(model, ensure_ascii=False).replace("<", "\\u003c")
     title = html.escape(model["repo"]["name"]) + " · Archproof"
     page = tpl.replace("__MODEL__", blob).replace("<title>Archproof</title>", f"<title>{title}</title>")
 
